@@ -1,0 +1,59 @@
+x-app: &app
+  build: .
+  image: resolveos:dev
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17
+    environment:
+      POSTGRES_USER: resolveos_owner
+      POSTGRES_DB: resolveos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?generate .env}
+    volumes:
+      - resolveos_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/01-role.sh:ro
+    ports: ["127.0.0.1:${RESOLVEOS_DEMO_DB_PORT:-5432}:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "resolveos_owner", "-d", "resolveos"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *app
+    environment:
+      DATABASE_URL: postgresql+asyncpg://resolveos_owner:${POSTGRES_PASSWORD}@db:5432/resolveos
+    command: ["alembic", "upgrade", "head"]
+    profiles: ["tools"]
+  api:
+    <<: *app
+    environment:
+      DATABASE_URL: postgresql+asyncpg://resolveos_app:${APP_DB_PASSWORD}@db:5432/resolveos
+      JWT_SECRET: ${JWT_SECRET:?generate .env}
+      JWT_MINUTES: ${JWT_MINUTES:-15}
+      HOST: 0.0.0.0
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health/ready',timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  test-db:
+    image: pgvector/pgvector:0.8.7-pg17
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: resolveos_test
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?generate .env}
+    tmpfs: [/var/lib/postgresql/data]
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "resolveos_test", "-d", "postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  resolveos_data:
