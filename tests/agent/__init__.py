@@ -1,0 +1,1 @@
+"""ResolveCore contracts and integration."""
