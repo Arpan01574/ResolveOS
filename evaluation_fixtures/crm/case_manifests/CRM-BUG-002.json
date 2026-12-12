@@ -1,0 +1,28 @@
+{
+  "case_id": "CRM-BUG-002",
+  "baseline_revision": "a4f3ff8",
+  "baseline_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+  "user_report": "Yesterday's report looks too high.",
+  "fixture_id": "S-6..S-8",
+  "expected_behavior": "End date is exclusive at local midnight",
+  "observable_failure": "41000 instead of 24000 paise",
+  "root_cause": "Summary period uses <= at upper bound",
+  "affected_modules": [
+    "collection_crm/analytics.py"
+  ],
+  "fail_to_pass_tests": [
+    "midnight"
+  ],
+  "pass_to_pass_tests": [
+    "records",
+    "filter",
+    "policy",
+    "productivity",
+    "catalog"
+  ],
+  "protected_tests": [
+    "midnight"
+  ],
+  "suite": "date_boundary",
+  "reference_patch": "reference_patches/002.json"
+}

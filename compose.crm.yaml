@@ -1,0 +1,76 @@
+name: collectcrm
+x-db: &db
+  image: pgvector/pgvector:0.8.7-pg17
+  environment:
+    POSTGRES_USER: crm_owner
+    POSTGRES_PASSWORD: ${CRM_OWNER_PASSWORD:?generate .env.crm}
+    POSTGRES_DB: collectcrm
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "crm_owner", "-d", "collectcrm"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+x-service: &service
+  build:
+    context: .
+    dockerfile: sample_crm/Dockerfile
+    target: crm
+  image: collectcrm:dev
+  depends_on:
+    crm-db:
+      condition: service_healthy
+services:
+  crm-db:
+    <<: *db
+    volumes: ["crm_data:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:${RESOLVEOS_DEMO_CRM_DB_PORT:-55434}:5432"]
+  crm-test-db:
+    <<: *db
+    profiles: [test]
+    tmpfs: [/var/lib/postgresql/data]
+    ports: ["127.0.0.1:55433:5432"]
+    networks: [test]
+  crm-admin:
+    <<: *service
+    profiles: [tools]
+    environment:
+      CRM_HOST: crm-db
+      CRM_PORT: "5432"
+      CRM_OWNER_PASSWORD: ${CRM_OWNER_PASSWORD}
+      CRM_API_PASSWORD: ${CRM_API_PASSWORD:?generate .env.crm}
+      CRM_DIAGNOSTIC_PASSWORD: ${CRM_DIAGNOSTIC_PASSWORD:?generate .env.crm}
+    entrypoint: ["python","-m","sample_crm.collection_crm"]
+    command: ["migrate"]
+  crm:
+    <<: *service
+    environment:
+      CRM_HOST: crm-db
+      CRM_PORT: "5432"
+      CRM_API_PASSWORD: ${CRM_API_PASSWORD}
+      CRM_API_KEY: ${CRM_API_KEY:?generate .env.crm}
+    ports: ["127.0.0.1:${RESOLVEOS_DEMO_CRM_PORT:-8100}:8100"]
+    healthcheck:
+      test: ["CMD","python","-c","from urllib.request import urlopen; urlopen('http://127.0.0.1:8100/health/ready',timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  runner:
+    profiles: [build]
+    build:
+      context: .
+      dockerfile: sample_crm/Dockerfile
+      target: runner
+    image: collectcrm-runner:dev
+    network_mode: none
+  evaluator:
+    profiles: [build]
+    build:
+      context: .
+      dockerfile: sample_crm/Dockerfile
+      target: evaluator
+    image: collectcrm-check:dev
+    network_mode: none
+networks:
+  test: {}
+volumes:
+  crm_data:

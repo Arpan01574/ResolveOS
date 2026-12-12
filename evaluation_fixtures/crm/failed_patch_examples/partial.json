@@ -1,0 +1,9 @@
+{
+  "edits": [
+    {
+      "path": "collection_crm/analytics.py",
+      "before": "criteria = period(\"transaction_at\", summary=True)",
+      "after": "criteria = period(\"transaction_at\", summary=True) + \" AND status!='FAILED'\""
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "edits": [
+    {
+      "path": "collection_crm/analytics.py",
+      "before": "upper = \"<=\" if summary else \"<\"",
+      "after": "upper = \"<\""
+    }
+  ]
+}

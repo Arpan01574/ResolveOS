@@ -1,0 +1,31 @@
+{
+  "case_id": "CRM-BUG-001",
+  "baseline_revision": "a4f3ff8",
+  "baseline_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+  "user_report": "The collection dashboard is showing incorrect numbers.",
+  "fixture_id": "S-0..S-5",
+  "expected_behavior": "Only settled payments contribute",
+  "observable_failure": "15000000 instead of 12000000 paise",
+  "root_cause": "Missing status predicate in collections",
+  "affected_modules": [
+    "collection_crm/analytics.py"
+  ],
+  "fail_to_pass_tests": [
+    "failed",
+    "pending",
+    "refunded"
+  ],
+  "pass_to_pass_tests": [
+    "records",
+    "filter",
+    "policy",
+    "productivity",
+    "catalog"
+  ],
+  "protected_tests": [
+    "pending",
+    "refunded"
+  ],
+  "suite": "collection_dashboard",
+  "reference_patch": "reference_patches/001.json"
+}
