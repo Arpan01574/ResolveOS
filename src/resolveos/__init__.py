@@ -1,0 +1,1 @@
+"""ResolveOS application package."""

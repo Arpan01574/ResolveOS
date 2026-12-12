@@ -1,0 +1,67 @@
+[project]
+name = "resolveos"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.121,<1",
+    "uvicorn>=0.38,<1",
+    "pydantic[email]>=2.12,<3",
+    "pydantic-settings>=2.11,<3",
+    "sqlalchemy[asyncio]>=2.0.44,<2.1",
+    "asyncpg>=0.31,<1",
+    "alembic>=1.17,<2",
+    "argon2-cffi>=25.1,<26",
+    "pyjwt>=2.12,<3",
+    "tzdata>=2025.2",
+    "pgvector>=0.4,<1",
+    "langgraph>=1.0,<2",
+    "langgraph-checkpoint-postgres>=3,<4",
+    "psycopg[binary]>=3.2,<4",
+    "openai>=2.15,<3",
+    "httpx>=0.28,<0.29",
+]
+
+[project.scripts]
+resolveos = "resolveos.cli:main"
+
+[build-system]
+requires = ["uv_build==0.10.12"]
+build-backend = "uv_build"
+
+[dependency-groups]
+browser = [
+    "playwright>=1.56,<2",
+]
+dev = [
+    "pytest>=9,<10",
+    "pytest-asyncio>=1.3,<2",
+    "ruff>=0.14,<1",
+    "mypy>=1.19,<2",
+]
+semantic = [
+    "onnxruntime>=1.23,<2",
+    "tokenizers>=0.22,<0.24",
+]
+ui = [
+    "nicegui>=3.5,<4",
+]
+
+[tool.ruff]
+cache-dir = ".local-tools/cache/ruff"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.mypy]
+cache_dir = ".local-tools/cache/mypy"
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+cache_dir = ".local-tools/cache/pytest"
+testpaths = ["tests", "sample_crm/tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--strict-markers"
+markers = ["integration: requires a disposable local PostgreSQL cluster"]
