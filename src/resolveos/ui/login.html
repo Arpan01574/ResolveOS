@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8">
+<title>Sign in · ResolveOS</title><link rel="icon" href="/mark.svg"><script src="/theme.js"></script><link href="/design.css" rel="stylesheet"></head>
+<body class="signin"><main class="auth">
+<section class="pitch"><div class="brand"><img src="/mark.svg" alt="">ResolveOS</div>
+<div><p class="eyebrow">ISSUE INTELLIGENCE</p>
+<h1>From first report<br>to verified<br><span>resolution.</span></h1>
+<p>Investigate issues, align on requirements and track delivery in one shared workspace.</p></div>
+<svg viewBox="0 0 480 144" aria-hidden="true"><defs><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#b1beff" opacity=".38"/></pattern></defs>
+<rect width="480" height="144" fill="url(#grid)"/>
+<g stroke="#aea9ff" stroke-width="2" fill="none"><path d="M24 72H88C148 72 116 24 176 24H264Q306 24 318 46T360 72H456M88 72C148 72 116 120 176 120H264Q306 120 318 98T360 72"/><path d="M88 72H360" stroke-dasharray="4 6"/></g>
+<g fill="#292260" stroke="#c6c4ff" stroke-width="3"><circle cx="24" cy="72" r="8"/><circle cx="168" cy="24" r="7"/><circle cx="168" cy="120" r="7"/><rect x="207" y="55" height="34" width="34" rx="9" transform="rotate(45 224 72)"/></g>
+<circle cx="408" cy="72" r="29" fill="#8edcdb" opacity=".16"/><circle cx="408" cy="72" r="17" fill="#94eee2"/><path d="m400 72 5 5 10-11" stroke="#191a49" fill="none" stroke-width="3"/></svg>
+</section><section class="gate">
+<div class="brand narrow-view"><img src="/mark.svg" alt="">ResolveOS</div>
+<form method="post" action="/login"><h2>Welcome back</h2><p>Sign in to your ResolveOS workspace.</p>
+<input type="hidden" name="nonce" value="NONCE">
+ERROR
+<label for="email">Work email</label><input id="email" name="email" maxlength="320" type="email" placeholder="you@company.com" required autocomplete="username">
+<label for="password">Password</label><div class="pass"><input name="password" id="password" type="password" autocomplete="current-password" required minlength="12" maxlength="256" placeholder="Enter your password"><button type="button" id="reveal" aria-controls="password">Show</button></div>
+<button class="primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
+<small>Local workspace · Access by invitation</small></form></section></main>
+<script>
+const pass = document.getElementById('password')
+document.getElementById('reveal').onclick = function () {
+ pass.type = pass.type === 'password' ? 'text' : 'password'
+ this.textContent = pass.type === 'password' ? 'Show' : 'Hide'
+}
+document.forms[0].onsubmit = function() {
+ const button = this.querySelector('button[type=submit]')
+ button.disabled = true
+ button.textContent = 'Signing in…'
+}
+</script></body></html>
