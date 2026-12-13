@@ -1,0 +1,1 @@
+"""Local ResolveGuard evaluation fixtures."""
