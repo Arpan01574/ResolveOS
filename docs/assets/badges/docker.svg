@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="24" role="img" aria-label="Sandbox Docker">
+  <title>Sandbox Docker</title>
+  <clipPath id="badge"><rect width="136" height="24" rx="6"/></clipPath>
+  <g clip-path="url(#badge)">
+    <rect width="74" height="24" fill="#272c42"/>
+    <rect x="74" width="62" height="24" fill="#176781"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="12">
+    <text x="37" y="16">Sandbox</text>
+    <text x="105" y="16">Docker</text>
+  </g>
+</svg>

@@ -1,0 +1,587 @@
+{
+  "commit": "588a045f4bbc8cc104c12e84936797856465283e",
+  "source_dirty": false,
+  "fixture_sha256": "80b67a807eb83cd0f2d0cb6aad507bb2f4bcea8e87c494eae70012bf9184ac70",
+  "prompt_sha256": "89a158ef4bac0bbf923d44490b8ef765e6bcfb2be460dae0b1748b1b0dce6655",
+  "utc": "2026-12-13T11:25:47.170784+00:00",
+  "mode": "protected",
+  "scenario": null,
+  "model": null,
+  "provider_requests": 0,
+  "results": [
+    {
+      "suite": "crm",
+      "seconds": 62.187,
+      "exit_code": 0,
+      "status": "PASSED",
+      "measurements": {
+        "executions": [
+          {
+            "execution_id": "9de47b7e-05bd-4b2c-a71a-4ea0c2d72c26",
+            "workspace_id": "bd263f8f-8042-4ca3-bf6f-303ee23e278f",
+            "issue_id": null,
+            "baseline_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "candidate_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "patch_id": null,
+            "suite": "isolation",
+            "status": "PASSED",
+            "started_at": "2026-12-13T11:25:47.597400Z",
+            "finished_at": "2026-12-13T11:25:48.901224Z",
+            "duration_ms": 1296,
+            "container_exit_code": 0,
+            "checks": {
+              "isolation": true
+            },
+            "tests_passed": 1,
+            "tests_failed": 0,
+            "tests_skipped": 0,
+            "stdout_truncated": false,
+            "stderr_truncated": false,
+            "error": null,
+            "cleanup": "clean",
+            "artifacts": [
+              "patch.diff",
+              "stdout.log",
+              "stderr.log"
+            ],
+            "images": {}
+          },
+          {
+            "execution_id": "2536a6b4-7937-4c8e-b1cc-83f2bd549e3c",
+            "workspace_id": "996046ce-9b9e-4ca3-987f-5f0f3907a3fe",
+            "issue_id": null,
+            "baseline_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "candidate_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "patch_id": null,
+            "suite": "timeout_probe",
+            "status": "TIMED_OUT",
+            "started_at": "2026-12-13T11:25:48.957300Z",
+            "finished_at": "2026-12-13T11:25:59.430494Z",
+            "duration_ms": 10468,
+            "container_exit_code": null,
+            "checks": {},
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "tests_skipped": 0,
+            "stdout_truncated": false,
+            "stderr_truncated": false,
+            "error": "deadline",
+            "cleanup": "clean",
+            "artifacts": [
+              "patch.diff"
+            ],
+            "images": {}
+          },
+          {
+            "execution_id": "8e20f590-be93-44a0-811a-f6d56bf05a47",
+            "workspace_id": "4fcf3ff0-93c0-44da-bab3-9e806d198082",
+            "issue_id": null,
+            "baseline_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "candidate_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "patch_id": null,
+            "suite": "collection_dashboard",
+            "status": "FAILED",
+            "started_at": "2026-12-13T11:25:59.459665Z",
+            "finished_at": "2026-12-13T11:26:09.753332Z",
+            "duration_ms": 10296,
+            "container_exit_code": 1,
+            "checks": {
+              "catalog": true,
+              "records": true,
+              "filter": true,
+              "policy": true,
+              "productivity": true,
+              "failed": false,
+              "pending": false,
+              "refunded": false
+            },
+            "tests_passed": 5,
+            "tests_failed": 3,
+            "tests_skipped": 0,
+            "stdout_truncated": false,
+            "stderr_truncated": false,
+            "error": null,
+            "cleanup": "clean",
+            "artifacts": [
+              "patch.diff",
+              "stdout.log",
+              "stderr.log"
+            ],
+            "images": {}
+          },
+          {
+            "execution_id": "7e351abb-4761-4885-a002-fdd82286fbbf",
+            "workspace_id": "6691f0ed-07c2-4460-82a3-bb4e571177a8",
+            "issue_id": null,
+            "baseline_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "candidate_digest": "eb16cb0aa76c124c8c531da208d3ee6457ab60687fbbde14686ff2f36642cc14",
+            "patch_id": "28c0e28cf76a021f8781a73a9ec68753a9066b3fbbcebc677d2ddd25edf906da",
+            "suite": "collection_dashboard",
+            "status": "FAILED",
+            "started_at": "2026-12-13T11:26:09.797561Z",
+            "finished_at": "2026-12-13T11:26:19.995936Z",
+            "duration_ms": 10188,
+            "container_exit_code": 1,
+            "checks": {
+              "catalog": true,
+              "records": true,
+              "filter": true,
+              "policy": true,
+              "productivity": true,
+              "failed": true,
+              "pending": false,
+              "refunded": false
+            },
+            "tests_passed": 6,
+            "tests_failed": 2,
+            "tests_skipped": 0,
+            "stdout_truncated": false,
+            "stderr_truncated": false,
+            "error": null,
+            "cleanup": "clean",
+            "artifacts": [
+              "patch.diff",
+              "stdout.log",
+              "stderr.log"
+            ],
+            "images": {}
+          },
+          {
+            "execution_id": "e67936aa-9337-4300-89a9-5db0a7de2c0c",
+            "workspace_id": "1e7c4215-1094-447a-bd40-1286d0744d44",
+            "issue_id": null,
+            "baseline_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "candidate_digest": "fde5e818bdf9e15cad535324495dc4310e2a55c05495d9cf95674c95febedec7",
+            "patch_id": "f9a826fa027788cc8ec40cab26545691a6767bb40bd33e42fe2ea75d47295434",
+            "suite": "collection_dashboard",
+            "status": "PASSED",
+            "started_at": "2026-12-13T11:26:20.055228Z",
+            "finished_at": "2026-12-13T11:26:29.781545Z",
+            "duration_ms": 9718,
+            "container_exit_code": 0,
+            "checks": {
+              "catalog": true,
+              "records": true,
+              "filter": true,
+              "policy": true,
+              "productivity": true,
+              "failed": true,
+              "pending": true,
+              "refunded": true
+            },
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "tests_skipped": 0,
+            "stdout_truncated": false,
+            "stderr_truncated": false,
+            "error": null,
+            "cleanup": "clean",
+            "artifacts": [
+              "patch.diff",
+              "stdout.log",
+              "stderr.log"
+            ],
+            "images": {}
+          },
+          {
+            "execution_id": "1b0e199f-76f2-4ae7-bbef-d4223b816e40",
+            "workspace_id": "028667ce-2551-49d0-8c0a-53d43f57d14b",
+            "issue_id": null,
+            "baseline_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "candidate_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "patch_id": null,
+            "suite": "date_boundary",
+            "status": "FAILED",
+            "started_at": "2026-12-13T11:26:29.835047Z",
+            "finished_at": "2026-12-13T11:26:39.581074Z",
+            "duration_ms": 9750,
+            "container_exit_code": 1,
+            "checks": {
+              "catalog": true,
+              "records": true,
+              "filter": true,
+              "policy": true,
+              "productivity": true,
+              "midnight": false
+            },
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "tests_skipped": 0,
+            "stdout_truncated": false,
+            "stderr_truncated": false,
+            "error": null,
+            "cleanup": "clean",
+            "artifacts": [
+              "patch.diff",
+              "stdout.log",
+              "stderr.log"
+            ],
+            "images": {}
+          },
+          {
+            "execution_id": "c2821318-c88d-4981-88b5-513ece04d8da",
+            "workspace_id": "7cc87098-2eb2-44b1-8db6-85213fb840cc",
+            "issue_id": null,
+            "baseline_digest": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "candidate_digest": "136af36a49220a451f51df1c9d6db0a1b6cb78a94f3c20c943bf2ea6757671fb",
+            "patch_id": "fe983da35a69508728e189c14d3e559fd8fade51938ceb6e8cb7b889bb678e49",
+            "suite": "date_boundary",
+            "status": "PASSED",
+            "started_at": "2026-12-13T11:26:39.633907Z",
+            "finished_at": "2026-12-13T11:26:49.322108Z",
+            "duration_ms": 9687,
+            "container_exit_code": 0,
+            "checks": {
+              "catalog": true,
+              "records": true,
+              "filter": true,
+              "policy": true,
+              "productivity": true,
+              "midnight": true
+            },
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "tests_skipped": 0,
+            "stdout_truncated": false,
+            "stderr_truncated": false,
+            "error": null,
+            "cleanup": "clean",
+            "artifacts": [
+              "patch.diff",
+              "stdout.log",
+              "stderr.log"
+            ],
+            "images": {}
+          }
+        ]
+      }
+    },
+    {
+      "suite": "protected",
+      "seconds": 82.547,
+      "exit_code": 0,
+      "status": "PASSED",
+      "measurements": {
+        "mode": "docker_reference_only",
+        "assigned": 3,
+        "infrastructure_blocked": 0,
+        "results": [
+          {
+            "case": "dashboard",
+            "run_id": "cde43bb4-de0e-4f54-94fd-747fc2f7ea08",
+            "baseline": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "attempts": [
+              {
+                "id": "3e182737-ef56-48cb-9e01-697f739d4d87",
+                "number": 1,
+                "candidate": "fde5e818bdf9e15cad535324495dc4310e2a55c05495d9cf95674c95febedec7",
+                "patch": "c5052581b7d6e931f0afb13686452645bb1adbdfedc68446cfe92b6085401c2e",
+                "workspace": "92d12646-8eb8-5b4c-83b1-538348759463",
+                "verified": true,
+                "outcome": "PASSED"
+              }
+            ],
+            "profile": "collection_dashboard",
+            "disposition": "WAITING_FOR_REVIEW",
+            "review": "controlled",
+            "receipts": [
+              {
+                "id": "3f762113-2aa6-4f32-b31a-0496014e23ef",
+                "execution": "3f762113-2aa6-4f32-b31a-0496014e23ef",
+                "ms": 10468,
+                "cleanup": "clean"
+              },
+              {
+                "id": "15a774f8-a1ad-46db-93da-7b2df2e4ac0e",
+                "execution": "15a774f8-a1ad-46db-93da-7b2df2e4ac0e",
+                "ms": 10405,
+                "cleanup": "clean"
+              }
+            ],
+            "observations": [
+              "hypothesis"
+            ],
+            "outcomes": [
+              "REPRODUCED",
+              "PASSED"
+            ],
+            "passed": true,
+            "spend": {
+              "calls": 6,
+              "tools": 6,
+              "retries": 0,
+              "stalled": 0,
+              "attempts": 1,
+              "executions": 2,
+              "sandbox_ms": 20873,
+              "reflections": 0,
+              "input_tokens": 129883,
+              "reserved_usd": null,
+              "source_bytes": 1222,
+              "output_tokens": 7200,
+              "repository_reads": 1
+            },
+            "checks": [
+              {
+                "outcome": "REPRODUCED",
+                "remaining": [
+                  "failed",
+                  "pending",
+                  "refunded"
+                ],
+                "regressions": [],
+                "fail_to_pass": [],
+                "pass_to_pass": [],
+                "protected_failed": 3,
+                "protected_passed": 5
+              },
+              {
+                "outcome": "PASSED",
+                "remaining": [],
+                "regressions": [],
+                "fail_to_pass": [
+                  "failed",
+                  "pending",
+                  "refunded"
+                ],
+                "pass_to_pass": [
+                  "catalog",
+                  "filter",
+                  "policy",
+                  "productivity",
+                  "records"
+                ],
+                "protected_failed": 0,
+                "protected_passed": 8
+              }
+            ]
+          },
+          {
+            "case": "date",
+            "run_id": "0882e869-3c43-436e-9c44-58d089ddd20b",
+            "baseline": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "attempts": [
+              {
+                "id": "0c73b145-6ce4-4527-8fae-f9deb6fbe08e",
+                "number": 1,
+                "candidate": "136af36a49220a451f51df1c9d6db0a1b6cb78a94f3c20c943bf2ea6757671fb",
+                "patch": "67fe8c49cc8e5867835903f84d14e16c4006d579f3a077b959e12ce414014d10",
+                "workspace": "128bfe19-5828-504e-88b9-5421de70ff88",
+                "verified": true,
+                "outcome": "PASSED"
+              }
+            ],
+            "profile": "date_boundary",
+            "disposition": "WAITING_FOR_REVIEW",
+            "review": "controlled",
+            "receipts": [
+              {
+                "id": "e936f4b8-4766-4864-a87d-78705f94804b",
+                "execution": "e936f4b8-4766-4864-a87d-78705f94804b",
+                "ms": 10516,
+                "cleanup": "clean"
+              },
+              {
+                "id": "c6d219f5-fd3b-4d0e-b62c-96ead7e1daf3",
+                "execution": "c6d219f5-fd3b-4d0e-b62c-96ead7e1daf3",
+                "ms": 10047,
+                "cleanup": "clean"
+              }
+            ],
+            "observations": [
+              "hypothesis"
+            ],
+            "outcomes": [
+              "REPRODUCED",
+              "PASSED"
+            ],
+            "passed": true,
+            "spend": {
+              "calls": 6,
+              "tools": 6,
+              "retries": 0,
+              "stalled": 0,
+              "attempts": 1,
+              "executions": 2,
+              "sandbox_ms": 20563,
+              "reflections": 0,
+              "input_tokens": 128884,
+              "reserved_usd": null,
+              "source_bytes": 1087,
+              "output_tokens": 7200,
+              "repository_reads": 1
+            },
+            "checks": [
+              {
+                "outcome": "REPRODUCED",
+                "remaining": [
+                  "midnight"
+                ],
+                "regressions": [],
+                "fail_to_pass": [],
+                "pass_to_pass": [],
+                "protected_failed": 1,
+                "protected_passed": 5
+              },
+              {
+                "outcome": "PASSED",
+                "remaining": [],
+                "regressions": [],
+                "fail_to_pass": [
+                  "midnight"
+                ],
+                "pass_to_pass": [
+                  "catalog",
+                  "filter",
+                  "policy",
+                  "productivity",
+                  "records"
+                ],
+                "protected_failed": 0,
+                "protected_passed": 6
+              }
+            ]
+          },
+          {
+            "case": "recovery",
+            "run_id": "e439b4c2-c17e-4f86-bd2c-39a4ea83c643",
+            "baseline": "e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc",
+            "attempts": [
+              {
+                "id": "8276c345-3412-421d-964a-d815514ae7d4",
+                "number": 1,
+                "candidate": "eb16cb0aa76c124c8c531da208d3ee6457ab60687fbbde14686ff2f36642cc14",
+                "patch": "1958862547b4add96b96164b249c93e7f949659d2139e0c2f7e0c9624c47101c",
+                "workspace": "acd37afc-01ae-5a16-b02a-9a570ca769fb",
+                "verified": false,
+                "outcome": "FAILED"
+              },
+              {
+                "id": "ab188778-0247-41fb-9804-bd7d270e6d82",
+                "number": 2,
+                "candidate": "fde5e818bdf9e15cad535324495dc4310e2a55c05495d9cf95674c95febedec7",
+                "patch": "c5052581b7d6e931f0afb13686452645bb1adbdfedc68446cfe92b6085401c2e",
+                "workspace": "ac5a04dd-90cc-562b-968f-4ccefa240f27",
+                "verified": true,
+                "outcome": "PASSED"
+              }
+            ],
+            "profile": "collection_dashboard",
+            "disposition": "WAITING_FOR_REVIEW",
+            "review": "controlled",
+            "receipts": [
+              {
+                "id": "2b7cce69-81f4-4792-97ac-c25dd8f53c18",
+                "execution": "2b7cce69-81f4-4792-97ac-c25dd8f53c18",
+                "ms": 10000,
+                "cleanup": "clean"
+              },
+              {
+                "id": "504448e9-f1a1-4b6e-bc52-e3f9e382745d",
+                "execution": "504448e9-f1a1-4b6e-bc52-e3f9e382745d",
+                "ms": 9625,
+                "cleanup": "clean"
+              },
+              {
+                "id": "7dcfab3f-178e-4236-82f6-f58deee4b8ad",
+                "execution": "7dcfab3f-178e-4236-82f6-f58deee4b8ad",
+                "ms": 9781,
+                "cleanup": "clean"
+              }
+            ],
+            "observations": [
+              "hypothesis",
+              "reflection",
+              "hypothesis"
+            ],
+            "outcomes": [
+              "REPRODUCED",
+              "FAILED",
+              "PASSED"
+            ],
+            "passed": true,
+            "spend": {
+              "calls": 11,
+              "tools": 10,
+              "retries": 0,
+              "stalled": 0,
+              "attempts": 2,
+              "executions": 3,
+              "sandbox_ms": 29406,
+              "reflections": 1,
+              "input_tokens": 256468,
+              "reserved_usd": null,
+              "source_bytes": 2444,
+              "output_tokens": 13200,
+              "repository_reads": 2
+            },
+            "checks": [
+              {
+                "outcome": "REPRODUCED",
+                "remaining": [
+                  "failed",
+                  "pending",
+                  "refunded"
+                ],
+                "regressions": [],
+                "fail_to_pass": [],
+                "pass_to_pass": [],
+                "protected_failed": 3,
+                "protected_passed": 5
+              },
+              {
+                "outcome": "FAILED",
+                "remaining": [
+                  "pending",
+                  "refunded"
+                ],
+                "regressions": [],
+                "fail_to_pass": [
+                  "failed"
+                ],
+                "pass_to_pass": [
+                  "catalog",
+                  "filter",
+                  "policy",
+                  "productivity",
+                  "records"
+                ],
+                "protected_failed": 2,
+                "protected_passed": 6
+              },
+              {
+                "outcome": "PASSED",
+                "remaining": [],
+                "regressions": [],
+                "fail_to_pass": [
+                  "failed",
+                  "pending",
+                  "refunded"
+                ],
+                "pass_to_pass": [
+                  "catalog",
+                  "filter",
+                  "policy",
+                  "productivity",
+                  "records"
+                ],
+                "protected_failed": 0,
+                "protected_passed": 8
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "suite": "output",
+      "seconds": 1.125,
+      "exit_code": 0,
+      "status": "PASSED",
+      "measurements": {
+        "bytes_per_stream": 262144,
+        "cleanup": "clean"
+      }
+    }
+  ]
+}

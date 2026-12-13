@@ -1,0 +1,91 @@
+name: Foundation
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.10.12"
+      - run: uv sync --locked
+      - run: uv lock --check
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked --group ui mypy src/resolveos sample_crm/collection_crm sample_crm/diagnose.py
+      - run: uv run --locked pytest -m "not integration"
+      - name: Generate ephemeral CI credentials
+        run: uv run --locked python scripts/dev_env.py
+      - run: uv run --locked python scripts/crm_env.py
+      - run: docker compose --env-file .env.crm -f compose.crm.yaml --profile test --profile tools --profile build config --quiet
+      - run: docker compose --env-file .env.crm -f compose.crm.yaml up -d --wait crm-test-db
+      - run: docker compose --profile test --profile tools config --quiet
+      - run: docker compose up --wait test-db
+      - name: Check operator configuration and synthetic deployment defaults
+        run: uv run --locked python -m resolveos.ops check --org 00000000-0000-4000-8000-000000000001
+      - name: Verify migrations, authorization, memory isolation, pgvector and TCP restart
+        run: uv run --locked pytest -m integration
+      - name: Exercise ResolveGuard offline security, envelope, recovery and retention contracts
+        run: uv run --locked python -m evaluation_fixtures.guard.runner
+      - name: Check ResolveCore contracts against real PostgreSQL and synthetic CollectCRM
+        run: uv run --locked python -m evaluation_fixtures.agent.runner
+      - name: Verify ResolveEngine decisions and offline publication contracts
+        run: uv run --locked python -m evaluation_fixtures.engineering.runner
+      - name: ResolveProduct synthetic governance and discovery
+        run: uv run --locked python -m evaluation_fixtures.product.runner
+      - name: ResolveFlow ownership, concurrency and process recovery
+        run: uv run --locked python -m evaluation_fixtures.flow.runner
+      - run: docker compose build api
+      - run: docker compose run --rm migrate
+      - run: docker compose run --rm migrate alembic check
+      - run: docker compose up --wait --wait-timeout 90 api
+      - run: docker compose --env-file .env.crm -f compose.crm.yaml build crm runner evaluator
+      - run: docker compose --env-file .env.crm -f compose.crm.yaml run --rm crm-admin migrate
+      - run: docker compose --env-file .env.crm -f compose.crm.yaml run --rm crm-admin seed
+      - run: docker compose --env-file .env.crm -f compose.crm.yaml up -d --wait --wait-timeout 90 crm
+      - run: uv run --locked python -m sample_crm.diagnose dashboard --start 2026-02-02 --end 2026-02-03
+      - name: Check isolation, timeout, known failures, incomplete edit and both reference repairs
+        env:
+          RESOLVEOS_SENTINEL: synthetic-ci-canary
+        run: uv run --locked python -m evaluation_fixtures.crm.evaluate
+      - name: Reject changed candidates after protected verification and preview approval
+        run: uv run --locked python -m evaluation_fixtures.guard.binding
+      - name: Exercise protected ResolveEngine reference attempts and failed repair recovery
+        run: uv run --locked python -m evaluation_fixtures.engineering.runner --docker
+      - if: always() && hashFiles('.env.crm') != ''
+        run: docker compose --env-file .env.crm -f compose.crm.yaml --profile test --profile tools down
+      - if: always() && hashFiles('.env') != ''
+        run: docker compose --profile test --profile tools down
+
+  semantic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.10.12"
+      - run: uv run --locked python scripts/dev_env.py
+      - run: docker compose up --wait test-db
+      - run: uv run --locked --group semantic python -m resolveos.memory prepare
+      - run: uv run --locked --group semantic python -m evaluation_fixtures.memory.runner
+      - run: uv run --locked --group semantic python -m evaluation_fixtures.agent.retrieval
+      - if: always() && hashFiles('.env') != ''
+        run: docker compose --profile test down
