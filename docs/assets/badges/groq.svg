@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="127" height="24" role="img" aria-label="LLM Groq API">
+  <title>LLM Groq API</title>
+  <clipPath id="badge"><rect width="127" height="24" rx="6"/></clipPath>
+  <g clip-path="url(#badge)">
+    <rect width="48" height="24" fill="#272c42"/>
+    <rect x="48" width="79" height="24" fill="#b43d14"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="12">
+    <text x="24" y="16">LLM</text>
+    <text x="87.5" y="16">Groq API</text>
+  </g>
+</svg>

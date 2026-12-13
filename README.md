@@ -5,8 +5,13 @@
   Investigate unclear requests, test proposed fixes and track decisions through delivery.</p>
   <p>
     <a href="#quick-start"><img src="docs/assets/badges/python.svg" alt="Python 3.12"></a>
+    <a href="src/resolveos/main.py"><img src="docs/assets/badges/fastapi.svg" alt="FastAPI backend"></a>
+    <a href="src/resolveos/domain/schemas.py"><img src="docs/assets/badges/pydantic.svg" alt="Pydantic validation"></a>
     <a href="docs/architecture/MEMORY_ARCHITECTURE.md"><img src="docs/assets/badges/database.svg" alt="PostgreSQL with pgvector"></a>
-    <a href="docs/security/SANDBOX.md"><img src="docs/assets/badges/docker.svg" alt="Docker sandbox"></a>
+    <a href="docs/security/SANDBOX.md"><img src="docs/assets/badges/docker.svg" alt="Docker sandbox"></a><br>
+    <a href="docs/architecture/AGENT_ARCHITECTURE.md"><img src="docs/assets/badges/langgraph.svg" alt="LangGraph workflows"></a>
+    <a href="docs/engineering/RETRIEVAL.md#local-provider"><img src="docs/assets/badges/minilm.svg" alt="MiniLM embeddings"></a>
+    <a href="docs/intelligence/LLM_CONFIGURATION.md#groq-readiness-and-accounting"><img src="docs/assets/badges/groq.svg" alt="Optional inference with the Groq API"></a>
     <a href="docs/results/layout-regression.json"><img src="docs/assets/badges/status.svg" alt="Recorded local regression, 502 passed"></a>
   </p>
   <p>

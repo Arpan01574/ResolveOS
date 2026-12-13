@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="24" role="img" aria-label="Schemas Pydantic">
+  <title>Schemas Pydantic</title>
+  <clipPath id="badge"><rect width="140" height="24" rx="6"/></clipPath>
+  <g clip-path="url(#badge)">
+    <rect width="69" height="24" fill="#272c42"/>
+    <rect x="69" width="71" height="24" fill="#aa285c"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="12">
+    <text x="34.5" y="16">Schemas</text>
+    <text x="104.5" y="16">Pydantic</text>
+  </g>
+</svg>
