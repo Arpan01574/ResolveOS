@@ -142,6 +142,8 @@ def review(data):
             packet=fingerprint(packet),
             patch_review=dict(
                 candidate_digest=packet["candidate_digest"],
+                verification=packet["verification"],
+                supporting={f"s{n + 1}": True for n in range(len(packet["evidence"]))},
                 addresses_problem=True,
                 evidence_consistent=True,
                 concerns=[],

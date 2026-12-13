@@ -98,6 +98,11 @@ async def test_partial_at_limit(enrolled, database, monkeypatch):
     view = await inspect_run(enrolled, rid)
     assert result["status"] == "BUDGET_EXHAUSTED"
     assert view["attempts"][0]["outcome"] == "FAILED"
+    summary = view["escalation"]
+    assert summary["reason"] and summary["uncertainty"] and summary["evidence"]
+    assert summary["checks"][-1]["outcome"] == "FAILED"
+    assert summary["checks"][-1]["candidate"] == view["attempts"][0]["candidate"]
+    assert "diff" not in str(summary) and "problem" not in summary
     assert Workspace.load(UUID(view["attempts"][0]["workspace"])).diff()
     assert view["publication"] is None
 

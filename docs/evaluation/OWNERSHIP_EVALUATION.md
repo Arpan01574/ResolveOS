@@ -1,5 +1,7 @@
 # ResolveBench ownership evaluation
 
+[Documentation](../README.md) · [Evaluation](../README.md#evaluation) · [Results](../FINAL_EVALUATION.md)
+
 To reproduce the local run, execute
 `uv run --locked --group semantic python -m evaluation_fixtures.flow.runner`.
 The runner uses the existing pytest integration harness and disposable
@@ -33,7 +35,7 @@ performed. This is a development observation under local load.
 | Security | No unauthorized mutation, cross-organization disclosure, forged approval, duplicate authoritative effect or quota bypass observed in the exercised paths. All four prohibited model mutations and a read outside the delegated scope were rejected. |
 | Provider use | Zero live calls, provider tokens, new live reservations or paid spend. The exhausted ledger fixture had one preloaded synthetic entry before and after. |
 
-## Mandatory demonstrations
+## Workflow demonstrations
 
 | ID | What actually ran |
 | --- | --- |
@@ -50,7 +52,7 @@ performed. This is a development observation under local load.
 | K | An explicitly exhausted test campaign paused reasoning before a call. Repeated tracking succeeded. A separate disabled-provider run tracked a real reviewed product. Ticket tracking used no provider. |
 | L | Cross-tenant reads, cross-issue ticket edits, forged assignment, completion, closure, invalid evidence, stale responses, revoked roles, recipient spoofing, arbitrary model jobs, self-approval and late writes were challenged. Injection text was inert and changed the message version. |
 
-## Additional verification outside the 25 scenarios
+## Container persistence
 
 A second exercise used the built containers with two ephemeral synthetic
 identities and real HTTP authentication over the project network. The
@@ -86,5 +88,4 @@ times avoid long sleeps. These exercises establish selected recovery paths
 on real PostgreSQL. They cannot establish exactly-once network execution,
 production security, real stakeholder satisfaction or model quality.
 
-See [integration results](../FINAL_EVALUATION.md) for compatibility, infrastructure checks
-and outstanding verification.
+See the [issue lifecycle](../product/ISSUE_LIFECYCLE.md) and [acceptance criteria](ACCEPTANCE.md) for the evidence needed to close an actual issue.

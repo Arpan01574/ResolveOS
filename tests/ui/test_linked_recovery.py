@@ -38,7 +38,7 @@ def test_observation_only_ignores_valid_transport_ids():
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("case", ["unchanged", "changed", "tampered", "missing_receipt"])
+@pytest.mark.parametrize("case", ["unchanged", "changed", "tampered", "missing_receipt", "daily"])
 async def test_linked_recheck_never_copies_a_verdict(
     ctx, database, issue, tmp_path, monkeypatch, case
 ):
@@ -48,6 +48,9 @@ async def test_linked_recheck_never_copies_a_verdict(
     a = runtime(store, database)
     old = Settings(campaign="earlier")
     async with store.transaction("test") as u:
+        if case == "daily":
+            with pytest.raises(Failure, match="review_outcome"):
+                await plan(u, Settings(campaign="earlier", daily_retry_run=uuid4()))
         first = await plan(u, old)
     rid = await a.create(PROFILE, a.config.limits(), dispatch=first, campaign=old.campaign)
     proposal = Decision(
@@ -129,7 +132,7 @@ async def test_linked_recheck_never_copies_a_verdict(
         r = await get_run(u, new)
         assert (await stamp(u, new)).detail["prior"] == str(rid)
         c = await bound(u, r, cfg.crm_organization)
-        if case == "unchanged":
+        if case in {"unchanged", "daily"}:
             for first_time in [True, False]:
                 assert [row.id for row in await rechecked(u, r, c, cfg, first=first_time)] == [
                     source.id
@@ -158,3 +161,33 @@ async def test_linked_recheck_never_copies_a_verdict(
                 await plan(u, Settings())
             again = await plan(u, Settings(recheck_run=new))
             assert again.prior == rid and again.retry_of == new
+        if case == "daily":
+            await u.insert(
+                Action(
+                    **u.keys,
+                    run_id=new,
+                    step=1,
+                    status="FAILED",
+                    decision=None,
+                    source_version=first.version,
+                    memory_version=await u.version(),
+                    usage={},
+                    finished=now(),
+                )
+            )
+            await end(u, r, "BUDGET_EXHAUSTED", "daily_exhausted")
+            for refused in (
+                Settings(),
+                Settings(daily_retry_run=uuid4()),
+                Settings(daily_retry_run=new, recovery_run=uuid4()),
+                Settings(daily_retry_run=new, campaign="wrong"),
+                Settings(daily_retry_run=new, recheck_run=uuid4()),
+            ):
+                with pytest.raises(Failure, match="review_outcome"):
+                    await plan(u, refused)
+            retry = await plan(u, Settings(daily_retry_run=new))
+            assert retry.daily_retry and retry.retry_of == new and retry.prior == rid
+            assert retry.binding(u, cfg) != selection.binding(u, cfg)
+            assert r.status == "BUDGET_EXHAUSTED" and not r.disposition
+            with pytest.raises(Failure, match="review_outcome"):
+                await plan(u, Settings(recheck_run=new))

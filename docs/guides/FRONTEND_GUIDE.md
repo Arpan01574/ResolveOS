@@ -1,8 +1,12 @@
 # Run ResolveOS locally
 
-The local demo disables model calls. Staff can assign a new issue through Ownership, then use the conversation to inspect current availability. The [authorized native setup](INSTALLATION.md#authorized-operation) adds **Start investigation** for the enrolled owner and individual **Share question with reporter** actions. No browser secret or manual approval hash is required.
+[Documentation](../README.md) · [Project overview](../../README.md)
 
-For first-time setup and separate test ports use the [final runbook](INSTALLATION.md). A fresh demo seed includes ten example issues with a reviewed resolution and a reopened history. The existing eight-issue studio remains usable and was preserved for the recording. Do not reseed a populated database.
+For an existing Studio, start with the [browser guide](BROWSER_GUIDE.md). Run `python app.py` for the admin dashboard, `python app.py --login` to sign in manually or `python app.py --videos` for local playback. The separate setup below is for the fixed-port services.
+
+The local demo disables model calls. An administrator can assign a new issue through Ownership, then use the conversation to inspect current availability. The [authorized native setup](INSTALLATION.md#authorized-operation) adds **Start investigation** for the enrolled owner and individual **Share question with reporter** actions. No browser secret or manual approval hash is required.
+
+For first-time setup and separate test ports, follow [installation](INSTALLATION.md). A fresh demo includes ten example issues with a reviewed resolution and a reopened history. The [recorded walkthrough](../../README.md#demo-videos) uses a studio with eight issues. Do not reseed a populated database.
 
 Use Windows PowerShell from the repository root. The commands assume the existing private development configuration described in [Development](../engineering/DEVELOPMENT.md), [the CRM guide](../engineering/DEFECT_ENVIRONMENT.md) and [Operations](../operations/OPERATIONS.md). Use the ignored project environment files. Groq and GitHub credentials are unnecessary. Keep Docker Desktop in Linux-container mode. Never run candidate source on the host.
 
@@ -34,7 +38,7 @@ The operator creates a random `resolveos_ui_*` database on loopback port 5432, a
 
 ## Start the three processes
 
-Open three PowerShell terminals in the repository root and run one command per terminal. For the local installation already left running, skip startup and open the URL directly.
+Open three PowerShell terminals in the repository root and run one command per terminal. If you already started those exact services, open the frontend directly. The quick launcher uses temporary ports.
 
 ```powershell
 .\.venv\Scripts\python.exe -m evaluation_fixtures.ui.operator api --instance studio
@@ -46,12 +50,7 @@ The API uses the restricted application role on the dedicated database, a per-st
 
 ## Sign in and demonstrate
 
-The username and password for each synthetic account are in the ignored local operator directory. Read only the needed entry in a private terminal, keep it out of recordings and close the terminal before screen sharing.
-
-```powershell
-$accounts = Get-Content -Raw .local-tools\ui\studio\accounts.json | ConvertFrom-Json
-$accounts.admin
-```
+Use the [account table](BROWSER_GUIDE.md#sign-in-as-the-right-person) to match a role to its generated login. Keep the account file private. In fixed-port mode use the browser login form.
 
 Use separate browser profiles for simultaneous roles. The account menu signs out.
 
@@ -65,7 +64,9 @@ Use separate browser profiles for simultaneous roles. The account menu signs out
 |owner|Open Validate the reporting guide → Ownership. Give a focused validation response. With a resolved response the admin can check eligibility and close. The requester can reopen with evidence.|
 |peer|Check that another requester cannot read these reports.|
 
-The application persists each change. A completed decision removes the pending action. The existing studio and preview databases retain changes between restarts. Preview on this machine has already been exercised and includes the load sample. Do not replay the mutation suite on a populated instance. Fixtures supply model decisions and the reference repair. The operational validation is synthetic human evidence. None of these steps calls a live provider, publishes or merges a patch.
+The application persists changes across restarts. A completed decision removes the pending action. Use a fresh preview for tests that modify data. The demo uses scripted decisions, supplied repairs and synthetic validation. It makes no live model calls and publishes no changes.
+
+Compare the [ownership view](../assets/screenshots/owner.png), [mobile approval form](../assets/screenshots/mobile-approval.png) and [delivery checks](../assets/screenshots/delivery.png) with the [browser permissions](../evaluation/UI_COVERAGE.md).
 
 ## Verify in isolation
 

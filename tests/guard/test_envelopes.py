@@ -152,6 +152,28 @@ async def test_offline_final_envelopes(ctx, database, tmp_path, monkeypatch):
         if stage == "conflict":
             doc["untrusted"]["product"]["conflicts"] = [{"key": "date", "state": "unresolved"}]
         cases[stage] = cases["tickets"].model_copy(update={"inputs": encode(doc)})
+    for stage, base in (("historical", "clarification"), ("large_revision", "revision")):
+        req = cases[base]
+        enriched = json.loads(req.inputs)
+        enriched["untrusted"].setdefault("human", []).append(
+            dict(
+                key="reporting",
+                status="ANSWER",
+                question="Which population?",
+                response="Field team only",
+                message_id=str(uuid4()),
+            )
+        )
+        if stage == "large_revision":
+            enriched["untrusted"]["product"]["changes"] = [
+                {
+                    "section": n,
+                    "source": str(uuid4()),
+                    "request": "Compare the regional aggregate with its approved monthly target.",
+                }
+                for n in range(5)
+            ]
+        cases[stage] = req.model_copy(update={"inputs": encode(enriched)})
     for name, req in cases.items():
         req = req.model_copy(
             update={
@@ -170,9 +192,20 @@ async def test_offline_final_envelopes(ctx, database, tmp_path, monkeypatch):
         print("ENVELOPE", name, previous["bytes"], previous["input"], json.dumps(current))
     packet = dict(
         candidate_digest="e" * 64,
-        diff="Synthetic aggregation change",
+        diff="".join(
+            f"--- a/{path}.py\n+++ b/{path}.py\n@@ -1,24 +1,24 @@\n"
+            + "".join(
+                f"-    field_{n} = payload.get('item_{n}')\n+    field_{n} = normalized.get('item_{n}')\n"
+                for n in range(24)
+            )
+            for path in ("adapter", "presentation")
+        ),
         checks={"regressions": [], "status": "passed"},
-        evidence=["synthetic"],
+        verification=str(uuid4()),
+        evidence={
+            str(uuid4()): "Observed stale values for empty records",
+            str(uuid4()): "Conflicting report for populated records",
+        },
     )
     with pytest.raises(Failure, match="measured"):
         await independent(
@@ -181,7 +214,7 @@ async def test_offline_final_envelopes(ctx, database, tmp_path, monkeypatch):
             PRIMARY,
         )
     print("ENVELOPE review", captured[-1]["bytes"], captured[-1]["input"], json.dumps(captured[-1]))
-    assert len(cases) == 11 and len(captured) == 23 and scans > 0
+    assert len(cases) == 13 and len(captured) == 27 and scans > 0
     for row in captured[1::2] + [captured[-1]]:
         assert row["input"] + row["output"] <= row["ceiling"], row
     assert not cfg.options.ledger.exists()

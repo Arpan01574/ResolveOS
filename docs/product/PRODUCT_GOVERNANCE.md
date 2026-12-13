@@ -1,5 +1,7 @@
 # Product governance
 
+[Documentation](../README.md) · [Workflows](REQUIREMENTS.md)
+
 [Follow-up and delivery](ISSUE_LIFECYCLE.md) retain the original mandate.
 A reminder is advisory. The exact PRD requires a current human decision and
 a separate authorized ticket release. Changed scope requires reconciliation.

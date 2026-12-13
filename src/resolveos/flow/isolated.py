@@ -1,8 +1,11 @@
 """Trusted, one-shot deployment to the short-lived CollectCRM Docker harness only."""
 
 import asyncio
-from uuid import uuid5
+from uuid import UUID, uuid5
 
+from pydantic import ValidationError
+
+from resolveos.agent.intake import stamp
 from resolveos.agent.models import Action, Payload, Run
 from resolveos.agent.routing import PRIMARY, PROFILE, Task
 from resolveos.core.errors import Failure
@@ -12,6 +15,7 @@ from resolveos.memory.store import Store, Unit
 from resolveos.persistence.issues import fetch
 from resolveos.product.repository import get
 from resolveos.sandbox.controller import run
+from resolveos.sandbox.outcome import ReportScope
 
 from .contracts import Attest, Receipt
 from .core import record, required, responsible
@@ -59,6 +63,35 @@ async def authorize(u: Unit, candidate: str) -> tuple[Target, Investigation, Att
     return target, investigation, attempt, proof
 
 
+async def original_scope(u: Unit, i: Investigation) -> tuple[ReportScope, list[int]]:
+    dispatch = await stamp(u, i.run_id)
+    if (
+        not dispatch
+        or dispatch.detail.get("stage") != "engineering"
+        or not dispatch.detail.get("prior")
+    ):
+        raise Failure(409, "original_scope_required")
+    origin = await get(u, Run, UUID(dispatch.detail["prior"]))
+    facts = origin.disposition
+    comparison = facts.get("comparison", {})
+    expected = comparison.get("expected")
+    if (
+        origin.status != "HANDOFF_REQUIRED"
+        or facts.get("label") != "BUG"
+        or not facts.get("committed")
+        or not facts.get("evidence")
+        or not comparison.get("definition")
+        or not isinstance(expected, list)
+        or len(expected) != 2
+        or any(type(v) is not int or v < 0 for v in expected)
+    ):
+        raise Failure(409, "original_scope_required")
+    try:
+        return ReportScope.model_validate(comparison.get("scope")), expected
+    except ValidationError:
+        raise Failure(409, "original_scope_required") from None
+
+
 async def launch(store: Store, candidate: str) -> Payload:
     async with store.transaction("isolated_prepare") as u:
         t, i, a, v = await authorize(u, candidate)
@@ -72,18 +105,27 @@ async def launch(store: Store, candidate: str) -> Payload:
             timeout=90,
         )
         target_id = t.id
+        scope, expected = await original_scope(u, i)
     # No open issue transaction across Docker execution. The controller rejects replay.
     result = await asyncio.to_thread(
-        run, job.workspace, job.profile, job.timeout, operation=operation, expected=candidate
+        run,
+        job.workspace,
+        job.profile,
+        job.timeout,
+        operation=operation,
+        expected=candidate,
+        delivery=scope,
     )
     async with store.transaction("isolated_receipt", write=True) as u:
         t, i, a, v = await authorize(u, candidate)
-        if target_id != t.id:
+        if target_id != t.id or await original_scope(u, i) != (scope, expected):
             raise Failure(409, "stale_target")
         actual, details = receipt(i, job, a)
         prior = v.report["controller"]
         if (
             actual != result
+            or not actual.business
+            or actual.business.scope != scope
             or actual.status != "PASSED"
             or actual.cleanup != "clean"
             or not actual.images
@@ -105,6 +147,9 @@ async def launch(store: Store, candidate: str) -> Payload:
             operation=str(operation),
             started=actual.started_at.isoformat(),
             checks=actual.checks,
+            original_observation=actual.business.model_dump(mode="json"),
+            expected=expected,
+            matched=[actual.business.amount_minor, actual.business.count] == expected,
             images=actual.images,
             artifacts=details["artifacts"],
             cleanup=actual.cleanup,

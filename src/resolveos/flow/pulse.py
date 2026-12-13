@@ -8,6 +8,8 @@ from uuid import uuid4
 
 from sqlalchemy.dialects.postgresql import insert
 
+from resolveos.ops.generation import identity as runtime_identity
+
 from .models import Pulse
 from .queue import clock
 from .worker import Worker
@@ -17,7 +19,7 @@ from .worker import Worker
 async def observe(worker: Worker) -> AsyncIterator[None]:
     identity = uuid4()
     period = min(10.0, worker.cfg.heartbeat)
-    profile = ",".join(sorted(worker.cfg.enabled))
+    profile = ",".join(sorted(worker.cfg.enabled)) + "@" + runtime_identity()["policy"]
 
     async def publish(running: bool) -> None:
         async with worker.sessions.begin() as db:

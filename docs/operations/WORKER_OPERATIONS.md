@@ -1,5 +1,9 @@
 # Running ResolveFlow
 
+[Documentation](../README.md) · [Security and operations](../README.md#security-and-operations)
+
+**Before dispatch**, open Operations and compare source, schema, provider, profile, campaign and the worker policy suffix. A tracking worker cannot resume metered work. Retire incompatible scoped workers before restarting. For a paused, proven unsent decision, use the existing audited recovery action. It rechecks owner, versions, evidence freshness, policy, ledger and the pending action before continuation. A sent or uncertain request requires reconciliation. A permanent allocation stop requires eligible authority. [Recovery requirements](../intelligence/LLM_CONFIGURATION.md#linked-investigation-recovery-and-independent-checks)
+
 [ResolveGuard operations](OPERATIONS.md) documents worker sessions and the
 admin metrics view introduced with migration 0007. Use jobs and metrics to
 distinguish a stopped or stale process from an expired lease. An idle process
@@ -143,7 +147,7 @@ the real interrupt UUID and authorized respondent. Use
 `uv @agent resume @scope $run` requires the original actor, no conflicting
 worker and separate authorization for any model use. See [agent execution](../engineering/AGENT_EXECUTION.md).
 Admin commands `dispatch` and `watch` use a run UUID as `ref`. Never
-dispatch live work under the exhausted campaign.
+dispatch live work under an exhausted campaign.
 
 ## Settings
 

@@ -13,6 +13,7 @@ from resolveos.core.errors import Failure
 from resolveos.domain.enums import Role
 from resolveos.engineering.contracts import Objective
 from resolveos.engineering.registry import enroll
+from resolveos.flow.models import Job
 from resolveos.memory.contracts import Kind, Source, safe
 from resolveos.memory.core import from_message
 from resolveos.memory.evidence import capture
@@ -32,6 +33,14 @@ from .tools import INTERNAL, PUBLIC, Scope
 
 def now() -> datetime:
     return datetime.now(UTC)
+
+
+def capacity_window_open(run: Run, marker: Payload) -> bool:
+    """Owner confirmation cannot extend the original worker start window."""
+    delay = marker.get("defer_seconds", 0)
+    if run.waiting_since is None or type(delay) not in (int, float):
+        return False
+    return now() <= run.waiting_since + timedelta(seconds=600 + min(86401, max(0, delay)))
 
 
 async def get_run(u: Unit, rid: UUID, *, admin_cancel: bool = False) -> Run:
@@ -90,6 +99,75 @@ async def actions(u: Unit, r: Run) -> list[Action]:
             .limit(24)
         )
     )
+
+
+async def run_progress(u: Unit, r: Run, pending_input: bool) -> Payload:
+    """Report persisted steps independently of retries, model spend and acceptance."""
+    # Project only journal metadata. Never return tool inputs or result bodies here.
+    rows = (
+        await u.db.execute(
+            select(
+                Action.step,
+                Action.status,
+                Action.decision["action"]["kind"].as_string(),
+                Action.decision["action"]["tool"].as_string(),
+                Action.usage["source_action"].as_string(),
+            )
+            .where(
+                Action.organization_id == u.org, Action.issue_id == u.issue, Action.run_id == r.id
+            )
+            .order_by(Action.step)
+        )
+    ).all()
+    saved = [row for row in rows if row[1] == "SUCCEEDED"]
+    last = saved[-1] if saved else None
+    wait = r.conclusion.get("capacity_wait") if r.status == "RUNNING" else None
+    result: Payload = dict(
+        last_step=rows[-1][0] if rows else 0,
+        completed_steps=len(saved),
+        last_success=dict(step=last[0], kind=last[2], tool=last[3]) if last else None,
+        failed_steps=sum(
+            row[1] in {"FAILED", "REJECTED", "TIMED_OUT", "INFRASTRUCTURE_ERROR", "UNKNOWN_OUTCOME"}
+            for row in rows
+        ),
+        successful_tools=sum(row[2] == "CALL_TOOL" for row in saved),
+        reused_proposals=sum(row[4] is not None for row in saved),
+        calls=r.spend["calls"],
+        tools=r.spend["tools"],
+        remaining_calls=max(0, r.limits["calls"] - r.spend["calls"]),
+        deadline=r.deadline.isoformat() if not pending_input and not wait else None,
+    )
+    if wait:
+        job = await u.db.scalar(
+            select(Job)
+            .where(
+                Job.organization_id == u.org,
+                Job.issue_id == u.issue,
+                Job.run_id == r.id,
+                Job.actor_id == r.actor_id,
+                Job.kind == "RESUME",
+                Job.campaign == wait.get("campaign"),
+                Job.state.in_(("RUNNING", "RETRY", "PAUSED", "DEAD_LETTER")),
+            )
+            .order_by(Job.due.desc())
+            .limit(1)
+        )
+        automatic = bool(
+            job
+            and job.state == "RETRY"
+            and job.error == "capacity_wait"
+            and job.generation < job.max_attempts
+            and capacity_window_open(r, wait)
+        )
+        result["waiting"] = dict(
+            step=wait.get("step"),
+            reason=wait.get("reason"),
+            phase=wait.get("phase"),
+            required=wait.get("required"),
+            state=job.state if job else None,
+            next_check=job.due.isoformat() if job and automatic else None,
+        )
+    return result
 
 
 async def pending(u: Unit, r: Run) -> Interrupt | None:
@@ -158,24 +236,35 @@ class Lifecycle:
         product: bool = False,
         campaign: str | None = None,
         dispatch: IntakePlan | None = None,
+        generation: str | None = None,
     ) -> UUID:
         async with self.store.transaction("run_start", write=True) as u:
             from resolveos.flow.core import STOP
 
             if (await fetch(u.db, u.access, u.issue)).status in STOP:
                 raise Failure(409, "inactive_issue")
+            from resolveos.flow.contracts import Settings
+
+            if dispatch and dispatch.checkpoint:
+                from .unsent import retire_expired
+
+                if not campaign or product or engineering or dispatch != await plan(u, Settings()):
+                    raise Failure(409, "stale_dispatch")
+                await retire_expired(u, dispatch)
             if await u.db.scalar(
                 select(Run.id).where(
                     Run.organization_id == u.org, Run.issue_id == u.issue, Run.status.in_(ACTIVE)
                 )
             ):
                 raise Failure(409, "active_run")
-            from resolveos.flow.contracts import Settings
-
             if dispatch:
+                from .gateway import Config
+
+                retry = dispatch.stage == "engineering" and dispatch.retry_of is not None
+                repair = Config().options.repair_link if retry else None
                 if (
                     not campaign
-                    or dispatch != await plan(u, Settings())
+                    or (not dispatch.checkpoint and dispatch != await plan(u, Settings(), repair))
                     or product != (dispatch.stage == "product")
                     or bool(engineering) != (dispatch.stage == "engineering")
                     or (engineering and engineering.profile != dispatch.profile)
@@ -241,7 +330,7 @@ class Lifecycle:
                         u, c, "RUN_BOUND", "Authorized run", run=str(r.id), campaign=campaign
                     )
                 if dispatch:
-                    await schedule(u, r, dispatch, campaign)
+                    await schedule(u, r, dispatch, campaign, generation)
             return r.id
 
     async def inspect(self, rid: UUID) -> Payload:
@@ -266,12 +355,7 @@ class Lifecycle:
                 provider_profile=r.model,
                 spend=r.spend,
                 limits=r.limits,
-                progress=dict(
-                    last_step=r.spend["calls"],
-                    tools=r.spend["tools"],
-                    remaining_calls=max(0, r.limits["calls"] - r.spend["calls"]),
-                    deadline=r.deadline.isoformat() if not p else None,
-                ),
+                progress=await run_progress(u, r, p is not None),
                 issue_total=await total(u),
                 plan=r.plan,
                 classification=r.disposition,

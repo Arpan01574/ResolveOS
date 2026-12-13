@@ -1,8 +1,12 @@
 # Technical walkthrough
 
+[Documentation](../README.md) · [Project overview](../../README.md)
+
+Open the [live decision](../FINAL_EVALUATION.md#accepted-dashboard-decision). Compare the amounts and counts, inspect the three cited actions and confirm the engineering destination. The controlled repair is a separate record. In Operations, compare the source and worker policy fingerprints before interpreting a queue.
+
 ## Follow a new report
 
-Use the [44-second supplement](EVALUATION_GUIDE.md#video-chapters) and [the observed issue](../assets/screenshots/assigned.png). Follow issue creation in `services/issues.py`, then the enrollment in `flow/core.py`. In this run an administrator assigned the engineer after submission. The first tracking job completed and a later one was queued. The workspace still shows NEW because inference was disabled and no investigation ran.
+Watch [intake and assignment](../../README.md#intake-and-assignment). Follow issue creation in `services/issues.py`, then enrollment in `flow/core.py`. An administrator [assigned the engineer](../assets/screenshots/owner.png) after submission. The engineer [opened the saved conversation](../assets/screenshots/assigned.png). The recording ends with the owner visible and inference paused. Use a separate tracking worker to inspect job progress. See the [role-by-role steps](BROWSER_GUIDE.md#follow-a-report-across-roles).
 
 For the controlled continuation, read `tests/ui/test_dispatch.py`. The server selects the stage using `agent/intake.py`. Compare a stale preview with a new one, inspect the RUN_BOUND and DISPATCH events, and follow `flow/worker.py` into the graph. The shared prompt is independently authorized. The worker uses the original actor and campaign. The staff timeline retains actions. The temporary target in `flow/isolated.py` requires actual model authorship and human review. The live path and successful temporary deployment remain unverified.
 
@@ -23,7 +27,7 @@ Start at the [architecture diagrams](../architecture/ARCHITECTURE.md). Paths bel
 11. **Turn a problem into a product proposal.** `product/revisions.py:save` checks expected revision, evidence and positions. `resolve` appends a revision. Inspect `product_mandates`, `product_revisions`, `product_resolutions`, `product_reviews` and `product_decisions`. `product/governance.py` controls disclosure, appointment and decision freshness. `product/tickets.py:propose` and `release` check the approved target, coverage and dependencies. A valid proposal alone cannot create released work. Structural validation cannot establish business quality.
 12. **Own delivery.** `flow/service.py:execute` checks role and lifecycle. `flow/queue.py:claim`, `renew` and `fence` protect a leased attempt. `flow/worker.py:Worker.apply` reconciles work and deduplicates notifications. Inspect `flow_cases`, `flow_events`, `flow_jobs`, `flow_attempts`, `flow_blockers`, `flow_notices` and `worker_pulses`. Never infer lease authority from a heartbeat display. Reconcile uncertain external effects before retrying.
 13. **Validate and learn.** `flow/validation.py` binds targets, delivery and checks. Current `flow_responses` and admin closure establish acceptance. Reopening invalidates the prior decision for the current cycle. `flow/service.py:learning` and `promote` require review. Inspect the same private lesson historically and through current search after a dispute. Retrieval must exclude the invalidated version.
-14. **Evaluate.** `evaluation_fixtures/final/runner.py` lives outside application code. It executes existing suites, records commit and prompt fingerprints, and preserves blocked outcomes. `ui/results.py` is a reviewed public summary. Inspect [the result bundle](../results/integrated.json) for measured runs, their different scopes and missing evidence.
+14. **Evaluate.** `evaluation_fixtures/final/runner.py` lives outside application code. It executes existing suites, records commit and prompt fingerprints, and preserves blocked outcomes. `ui/results.py` is a reviewed public summary. Inspect [aggregate results](../results/summary.json) alongside the [evaluation notes](../FINAL_EVALUATION.md) to compare controlled and live outcomes.
 
 ## Demonstrate the boundaries
 

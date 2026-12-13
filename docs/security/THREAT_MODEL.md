@@ -1,6 +1,8 @@
 # ResolveGuard threat model
 
-Scope is the local synthetic installation at 007edc7. Host administrators, migrations, installed dependencies, Docker daemon and evaluator maintainers are trusted. Model output, content retrieved from any source, inbound identifiers, candidates and remote responses carry no authority. A database or host administrator can bypass application controls.
+[Documentation](../README.md) · [Security and operations](../README.md#security-and-operations)
+
+This model covers a local installation with synthetic data. Host administrators, migrations, installed dependencies, Docker daemon and evaluator maintainers are trusted. Model output, content retrieved from any source, inbound identifiers, candidates and remote responses carry no authority. A database or host administrator can bypass application controls.
 
 | Boundary and assets | Failure or abuse | Existing protection | Hardening and check |
 |---|---|---|---|
@@ -13,4 +15,4 @@ Scope is the local synthetic installation at 007edc7. Host administrators, migra
 | Resolution to archive | poisoned shared guidance | scoped sources, separate promotion and provenance | test retrieval and untrusted text boundaries |
 | Operator to backup, storage and restore | loss, disclosure, replay of pending external work | database transactions and immutable history | restrict cleanup, verify isolated restore and quarantine writes |
 
-The [OWASP REST guidance](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) informs the checks on request limits, token claims and endpoint authorization. Local loopback HTTP still requires a trusted workstation. Network deployment requires TLS, hardened ingress and independent secret management. Shared-kernel containers, application-managed tenancy, trusted archives, mutable local disks and a single-host quota ledger remain trust assumptions. See [audit](SECURITY_AUDIT.md) and [executions](../evaluation/RELIABILITY_EVALUATION.md).
+The [OWASP REST guidance](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) informs the checks on request limits, token claims and endpoint authorization. Local loopback HTTP still requires a trusted workstation. Network deployment requires TLS, hardened ingress and independent secret management. Shared-kernel containers, application-managed tenancy, trusted archives, mutable local disks and a single-host quota ledger remain trust assumptions. See the [access control matrix](SECURITY_AUDIT.md) and [reliability tests](../evaluation/RELIABILITY_EVALUATION.md).

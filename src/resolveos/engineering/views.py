@@ -69,9 +69,34 @@ async def inspect_run(store: Store, rid: UUID, attempt: UUID | None = None) -> D
             raise Failure(404, "not_found")
         rows = await actions(u, r)
         interrupt = await pending(u, r)
+        escalation = None
+        if r.status in {"ESCALATED", "BUDGET_EXHAUSTED", "FAILED"}:
+            # The transferable summary excludes free text, raw diagnostics and source.
+            # Staff can inspect the detailed observations in this same authorized view.
+            hypothesis = next(
+                (x for x in reversed(rows) if tool(x) == "hypothesis" and x.status == "SUCCEEDED"),
+                None,
+            )
+            escalation = dict(
+                reason=r.conclusion.get("reason", r.status),
+                scope=i.objective.get("profile"),
+                run=str(r.id),
+                baseline=i.baseline,
+                hypothesis=str(hypothesis.id) if hypothesis else None,
+                evidence=(hypothesis.decision or {}).get("evidence", []) if hypothesis else [],
+                checks=[
+                    dict(receipt=str(p.id), outcome=p.status, candidate=p.candidate) for p in proofs
+                ],
+                uncertainty="Independent acceptance outstanding"
+                if valid
+                else "No verified repair for this scope",
+                next_step="Review the latest evidence and blocker before authorizing further work",
+            )
         return view | dict(
+            escalation=escalation,
             repository=i.repository,
             provider_profile=r.model,
+            independent_approver=r.model == "fixture" or u.actor != r.actor_id,
             baseline=i.baseline,
             investigation=str(i.id),
             problem=r.objective,

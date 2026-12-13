@@ -1,8 +1,10 @@
 # Engineering sandbox
 
+[Documentation](../README.md) · [Security and operations](../README.md#security-and-operations)
+
 ## Observed enforcement
 
-[The integrated verification run](../evaluation/VERIFICATION_NOTES.md) verified a running candidate's
+[Docker probes](../evaluation/DOCKER_VERIFICATION.md#runtime-isolation) verified a running candidate’s
 read-only source, private database route, denied external route and absent
 host secrets. A separate restricted process reached the task ceiling,
 experienced CPU throttling and was OOM-killed above 512 MiB. Both captured
@@ -61,8 +63,8 @@ uv run python -m resolveos.sandbox cleanup $w.id
 
 Generate .env.crm first using the [CRM guide](../engineering/CRM.md). create optionally
 accepts --issue UUID, a correlation reference with no authority. Supply
-candidate.json as an operator-selected UTF-8 file. The future tool should
-pass validated bytes directly to Workspace.apply, never accept a host path.
+candidate.json as an operator-selected UTF-8 file. The agent interface must accept only structured edits.
+Pass validated bytes to `Workspace.apply` and reject host paths.
 
 ```json
 {"edits":[{"path":"collection_crm/analytics.py","before":"class Window(","after":"class Window("}]}

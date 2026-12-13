@@ -1,6 +1,8 @@
 # ResolveMemory evaluation
 
-## Integrated rerun
+[Documentation](../README.md) · [Evaluation](../README.md#evaluation) · [Results](../FINAL_EVALUATION.md)
+
+## Retrieval and visibility
 
 All eight exercises and the 20-query CPU embedding benchmark ran with
 permission filters applied before ranking. Semantic and hybrid recall@3
@@ -8,7 +10,7 @@ were 0.9167 with precision 0.35. MRR remained 0.875 and 0.7667 respectively.
 All six mandatory entries survived compaction. Twelve isolation probes
 disclosed nothing. Direct proof access, private lesson lookup, search
 and revision visibility have additional regression coverage. See the
-[combined evaluation](VERIFICATION_NOTES.md).
+[aggregate results](../FINAL_EVALUATION.md#memory-and-comparisons).
 
 Run against a dedicated disposable PostgreSQL test endpoint following
 [development setup](../engineering/DEVELOPMENT.md). The harness uses only the ResolveOS test
@@ -76,7 +78,7 @@ machine load limit generalization. Do not infer statistical superiority.
 | B | The evening-contact question returned the 19:00 boundary in OUTBOUND v1 at rank 2. Confirmed the original text, revision and effective date. Exact and lexical OUTBOUND queries also succeeded |
 | C | One structured pair with distinct actors retained both export scopes and an open dispute. Context included both claims and the conflict |
 | D | 16,953 estimated tokens before compaction, 3,850 after, 3,900 available in a 9,000 window. 31 optional block evictions. All six required IDs and the checked evidence reference remained. Recovered an evicted message. A 100-token allowance detected overflow |
-| E | Existing controller artifact 5ab62e8c-6182-44f0-a492-f31996b01444 retained INFRASTRUCTURE_ERROR, null exit and zero failed checks. Failed-test promotion rejected. Separate synthetic FAILED record validated and retrieved in pytest |
+| E | A controller artifact retained INFRASTRUCTURE_ERROR, null exit and zero failed checks. Failed-test promotion rejected. Separate synthetic FAILED record validated and retrieved in pytest |
 | F | As-of retrieval selected v1, current retrieval selected v2 and draft v3 did not replace it |
 | G | 12 cross-tenant, peer and scoped retrieval checks, zero unauthorized disclosures observed |
 | H | Pending lesson, engineer denied promotion, admin reviewed it and retrieved the private archive entry with its candidate ID |
@@ -84,9 +86,7 @@ machine load limit generalization. Do not infer statistical superiority.
 Remaining context fraction was 22.71%. The required IDs were the issue,
 constraint, observation, conflict and both claims. Assembly took 70.80 ms
 including 0.70 ms for deterministic compaction. Counts use byte estimates,
-not a future provider's billing tokenizer. Duplicate blocks count separately
+not the provider’s billing tokenizer. Duplicate blocks count separately
 in evictions. Re-ingestion returned the original receipt and an unavailable
 provider preserved lexical results. Checks fail the run on unexpected outcomes.
-The existing unassigned infrastructure artifact is accepted only by explicit
-operator binding. A clean checkout uses a labeled synthetic failure instead.
 These scenarios give bounded evidence about the tested cases only.

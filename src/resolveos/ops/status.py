@@ -20,6 +20,8 @@ from resolveos.core.errors import Failure
 from resolveos.engineering.target import Destination
 from resolveos.memory.embeddings import FILES, ROOT
 
+from .generation import identity
+
 
 def integrations(org: UUID) -> Payload:
     result: Payload = dict(
@@ -152,11 +154,27 @@ async def metrics(db: AsyncSession, access: Access) -> Payload:
         ),
         params,
     )
+    build = identity()
+    profiles = [dict(w) for w in workers.mappings()]
+    build["schema"] = str(await db.scalar(text("SELECT version_num FROM alembic_version")))
+    active = [
+        w["profile"].partition("@")[2]
+        for w in profiles
+        if w["health"] == "available" and "RESUME" in w["profile"]
+    ]
+    build["resume_workers"] = (
+        "none"
+        if not active
+        else "matched"
+        if all(g == build["policy"] for g in active)
+        else "incompatible"
+    )
     return dict(
+        generation=build,
         organization_id=org,
         counts=state,
         queue=dict(queue) | dict(history),
-        workers=[dict(w) for w in workers.mappings()],
+        workers=profiles,
         last_remote_change=remote,
         integrations=await asyncio.to_thread(integrations, org),
     )

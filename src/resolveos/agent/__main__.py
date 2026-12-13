@@ -24,13 +24,15 @@ from resolveos.product.views import inspect as product_view
 
 from .contracts import Answer
 from .gateway import Config, OpenAI, Request, invoke, validate
-from .readiness import diagnostics
+from .readiness import authenticate, diagnostics
 from .runtime import Runtime
 
 
 async def execute(args: argparse.Namespace) -> object:
     cfg = Config()
     if args.command == "provider-check":
+        if getattr(args, "authenticate", False):
+            return await asyncio.to_thread(authenticate, cfg)
         try:
             if cfg.provider == "groq_free":
                 cfg.require_groq(cfg.organization)
@@ -178,7 +180,11 @@ async def execute(args: argparse.Namespace) -> object:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m resolveos.agent")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("provider-check")
+    sub.add_parser("provider-check").add_argument(
+        "--authenticate",
+        action="store_true",
+        help="Check a new Groq Free key once against the model catalog in this campaign",
+    )
     sub.add_parser("smoke")
     for name in (
         "product",

@@ -1,5 +1,7 @@
 # GitHub publication
 
+[Documentation](../README.md) · [Security and operations](../README.md#security-and-operations)
+
 ## Read-only tracking
 
 ResolveFlow's admin watch command accepts the run ID of an existing
@@ -15,10 +17,9 @@ before relying on observed review or check counts.
 Creation requires a response identifying an open draft with the approved
 base commit, head, repository and branch. Reconciliation and status also
 reject base drift. A lost response followed by process interruption left
-a durable reservation. The next attempt remained read-only. These
-[controlled checks](../evaluation/VERIFICATION_NOTES.md) used no external token.
-The local review preview is included there. An actual draft, human decision
-and remote read-back remain outstanding.
+a durable reservation. The next attempt remained read-only. The
+[controlled checks](../evaluation/ENGINEERING_EVALUATION.md) used no external token.
+An actual draft, human decision and remote read-back remain outstanding.
 
 The default is local preview. The model has no GitHub tools or credentials. No remote repository is preapproved. Only a dedicated CollectCRM export is supported. Never point the adapter at the ResolveOS repository.
 

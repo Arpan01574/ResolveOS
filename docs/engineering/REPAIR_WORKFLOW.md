@@ -1,11 +1,17 @@
 # Running a repair investigation
 
+[Documentation](../README.md) · [Development](DEVELOPMENT.md)
+
+**Verification scope.** Start from a committed, supported disposition and a matching specialist handoff. Inspect the revalidated report filters, expected settled result, observed dashboard total and approved profile. The trusted runner records the scoped business measurement before teardown. Compare both amount and count. Keep verification, independent patch review, human approval, trusted delivery and requester validation separate. [Protected verification results](../FINAL_EVALUATION.md#engineering-and-recovery)
+
 For the disposable live path use the [authorized commands](../guides/DEMO_RUNBOOK.md).
 The driver pins the export and disables external publication. It supplies
 an ordinary report and approved scope. The model must select its own
 actions and produce any edits. If no candidate is generated, record the
-actual exit and preserve the ledger. The [latest investigation](../FINAL_EVALUATION.md)
-stopped before patch generation. The protected recovery command uses fixtures.
+actual exit and preserve the ledger. Compare the [live investigation](../FINAL_EVALUATION.md#accepted-dashboard-decision)
+with the protected recovery command, which uses supplied fixtures.
+A [linked continuation](../intelligence/LLM_CONFIGURATION.md#linked-investigation-recovery-and-independent-checks)
+requires the original owner, evidence, profile and separately authorized operator scope.
 
 Use a trusted operator terminal in the Git root. The actor argument identifies the existing operator on a trusted host. Never give business users shell access. Multi-user callers use authenticated HTTP instead. All work here is for approved synthetic data.
 
@@ -58,7 +64,7 @@ These enrollment and GitHub variables are process environment settings. Load onl
 
 ## Authorize a live synthetic run
 
-Earlier campaigns have distinct limits. Keep the existing ledger, avoid exposed credentials and require explicit authority for each new campaign. Use the organization-approved secret manager to inject GROQ_API_KEY. The following example requires explicit authorization for a separate campaign, its exact limits and the confirmed Free plan. Supply the authorized options as a JSON object in the process environment. Use the same campaign name and ledger for every request covered by one authorization.
+Each campaign has its own limits. Keep the existing ledger, avoid exposed credentials and require explicit authority for each new campaign. Use the organization-approved secret manager to inject GROQ_API_KEY. The following example requires explicit authorization for a separate campaign, its exact limits and the confirmed Free plan. Supply the authorized options as a JSON object in the process environment. Use the same campaign name and ledger for every request covered by one authorization.
 
 ```powershell
 $env:RESOLVEOS_LLM_PROVIDER = 'groq_free'

@@ -270,6 +270,8 @@ async def operations(api: API) -> None:
             metric(human(k), jobs.get(k, 0), ic)
     with box("grid"):
         with box("panel"):
+            head("Application generation")
+            details(data.get("generation", {}))
             head("Workers")
             for w in data["workers"]:
                 with box("between line"):
@@ -328,6 +330,11 @@ async def evaluations(api: API) -> None:
                         "capacity_available": "Local capacity available",
                     }.get(details["engineering"], human(details["engineering"]))
                     label("New repair preflight · " + gate, "strong")
+                    if details.get("guard_backend") == "local":
+                        label(
+                            f"Local Prompt Guard · {details['screen_limit']} windows per run · excluded from Groq balances",
+                            "muted",
+                        )
                     if campaign := details.get("campaign_id"):
                         label("Campaign · " + campaign, "dim")
                     if "requests" in details:

@@ -37,6 +37,8 @@ class Candidate(Data):
 
 class ReviewReport(Data):
     candidate_digest: str = Field(pattern="^[a-f0-9]{64}$")
+    verification: str = Field(min_length=36, max_length=36)
+    supporting: dict[str, bool] = Field(min_length=1, max_length=8)
     addresses_problem: bool
     evidence_consistent: bool
     concerns: list[Label] = Field(max_length=4)
@@ -51,4 +53,5 @@ class ReviewReport(Data):
             and not self.requires_more_tests
             and self.recommendation == "ACCEPT"
             and not self.concerns
+            and all(self.supporting.values())
         )

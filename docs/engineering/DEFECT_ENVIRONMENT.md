@@ -1,23 +1,12 @@
-# Evaluator-only acceptance guide
+# CollectCRM defect verification
 
-## Evaluator-only rerun
+[Documentation](../README.md) · [Development](DEVELOPMENT.md)
 
-Keep the [audit](../evaluation/VERIFICATION_NOTES.md), runbook and this document
-out of candidate exports and model context. The aggregation baseline scored
-5/8, the partial edit 6/8 and the reference 8/8. The boundary baseline
-scored 5/6 and its reference 6/6. A wrong filter also broke a passing
-control. Adding one second to total activity in a separate workspace
-failed only productivity. A fresh unmodified workspace passed all five
-controls. No acceptance rule or original CRM source changed.
-
-Exclude this document, the Docker verification report, the documentation index, evaluation_fixtures/,
-integration tests, patches and the development Git repository from agent access and knowledge
-ingestion. Maintainers can see all answers. Only the allowlisted workspace is
-an investigation surface.
+Keep the [expected results](../FINAL_EVALUATION.md#engineering-and-recovery), this guide, evaluation fixtures, tests, reference edits and development Git history outside candidate workspaces and model context. The [workspace allowlist](../security/SANDBOX.md) defines the visible investigation surface.
 
 ## Trusted baseline
 
-The approved snapshot source at a4f3ff8 has digest
+The approved CollectCRM snapshot has SHA-256 digest
 `e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc`.
 The two JSON manifests under evaluation_fixtures/crm/case_manifests describe
 the scenario and point to external reference edits. Review any baseline change
@@ -34,10 +23,9 @@ API with real PostgreSQL and ran the same black-box assertions used in Docker.
 | CRM-BUG-002 | 24000 | 41000 | midnight |
 
 CRM-BUG-001 includes non-settled payments. CRM-BUG-002 includes a transaction
-at the next local midnight. The failed-payment request
-8739d536-bef5-432c-816b-773485b7364a returned three payments. A separate
-TCP run compared its report and correlated log to a diagnostic SQL query
-showing two settled payments and 3000000 failed paise. The five regression
+at the next local midnight. For the failed-payment case, the report returned
+three payments. The diagnostic query showed two settled payments and
+3,000,000 paise in failed payments. The five regression
 checks catalog, records, filter, policy and productivity passed. Eligibility
 allowed 18:59 and rejected 19:00 under approved OUTBOUND v1. Leave it intact.
 
@@ -80,23 +68,8 @@ over HTTP. It must observe these outcomes before the harness can succeed.
 The targeted suites avoid rejecting a valid repair for an independent unresolved
 defect. The full candidate_verification profile requires all nine checks to pass.
 Never promote based on source appearance, candidate output or successful patch
-application. The [Docker execution records](../evaluation/DOCKER_VERIFICATION.md) show the
-combined baseline at 5/9 and both reference edits together at 9/9. A separate
+application. In a separate combined run, the baseline passed 5/9 checks
+and both reference edits together passed 9/9. An
 incorrect edit counted only failed payments. It scored 5/8, including a new
 filter regression. The calling-policy check passed throughout. All changes
 stayed in isolated workspaces. The source digest above remained unchanged.
-
-## Earlier infrastructure failures
-
-The earlier operator invocation for the partial patch recorded execution
-a98346e2-131b-44cd-b396-8d28684affa5 as INFRASTRUCTURE_ERROR with no exit
-code and zero checks. The evaluator stopped at the isolation gate, execution
-8d9d1c9e-8dbd-47df-acd9-ef8e7bac74c7. The missing Docker CLI was reported
-directly. These records are local artifacts, excluded from Git.
-
-A subsequent pre-installation run stopped at isolation execution
-5ab62e8c-6182-44f0-a492-f31996b01444 in workspace
-076af0e4-c80f-4aa6-84e6-e6ccd6b159dc. Its persisted result reported
-docker_cli_missing, no container exit code and zero checks. Both digests
-matched the approved source above. No modified Python was run on the host.
-The successful Docker rerun above supersedes these infrastructure failures.

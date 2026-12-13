@@ -10,7 +10,7 @@ from uuid import UUID
 
 import httpx
 import openai
-from pydantic import Field, SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from resolveos.core.errors import Failure
@@ -18,7 +18,7 @@ from resolveos.memory.contracts import Data, safe
 
 from .contracts import Ask, ConflictProposal, Decision, Finish, Limits, Review
 from .prompt import SYSTEM
-from .routing import PROFILE, Options, Resolution
+from .routing import FREE_OUTPUT_LIMIT, PROFILE, Options, Resolution
 
 
 class Config(BaseSettings):
@@ -46,6 +46,12 @@ class Config(BaseSettings):
     confirm_free_plan: bool = False
     synthetic_only: bool = False
     options: Options = Options()
+
+    @model_validator(mode="after")
+    def output_budget(self) -> "Config":
+        if self.provider == "groq_free" and self.max_output_tokens > FREE_OUTPUT_LIMIT:
+            raise ValueError("free_output_limit_exceeded")
+        return self
 
     def require_groq(self, org: UUID | None) -> SecretStr:
         if (
@@ -125,6 +131,8 @@ class Request(Data):
     timeout: int
     citations: tuple[UUID, ...] | None = None
     resolution: Resolution | None = None
+    # Supplied by the planner from the actor's scope, never by the model.
+    classification_write: bool | None = None
 
     def schema_for_provider(self) -> dict[str, Any]:
         schema = Decision.model_json_schema()
@@ -273,7 +281,7 @@ def screen_message(decision: Decision) -> None:
             raise Failure(403, "unsafe_message")
 
 
-def validate(reply: Reply) -> Decision:
+def validate(reply: Reply, *, diagnostics: dict[str, Any] | None = None) -> Decision:
     if reply.error:
         raise Failure(422, reply.error)
     try:
@@ -282,7 +290,35 @@ def validate(reply: Reply) -> Decision:
         decision = Decision.model_validate_json(reply.text)
         screen_message(decision)
         return decision
-    except (ValidationError, ValueError):
+    except ValidationError as exc:
+        if diagnostics is not None:
+            # Only emit schema-owned labels. Even an unexpected field name may
+            # contain raw model output. Omit values, messages and validator context.
+            # Pydantic reports every union branch. Ignore branches ruled out
+            # by the kind literal to avoid diagnosing unrelated missing fields.
+            errors = exc.errors(include_input=False, include_context=False)
+            ruled_out = {
+                err["loc"][1]
+                for err in errors
+                if len(err["loc"]) == 3
+                and err["loc"][0] == "action"
+                and err["loc"][2] == "kind"
+                and err["type"] == "literal_error"
+            }
+            fields = set(Decision.model_fields)
+            for branch in Decision.model_json_schema()["$defs"].values():
+                fields.update(branch.get("properties", {}))
+            diagnostics["schema_errors"] = sorted(
+                {
+                    ".".join(str(k) for k in err["loc"] if k in fields) + "/" + err["type"]
+                    for err in errors
+                    if len(err["loc"]) < 2
+                    or err["loc"][0] != "action"
+                    or err["loc"][1] not in ruled_out
+                }
+            )[:8] or ["action.kind/invalid"]
+        raise Failure(422, "invalid_decision") from None
+    except ValueError:
         raise Failure(422, "invalid_decision") from None
 
 

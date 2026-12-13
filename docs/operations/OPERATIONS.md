@@ -1,5 +1,9 @@
 # ResolveGuard operator guide
 
+[Documentation](../README.md) · [Security and operations](../README.md#security-and-operations)
+
+For a presentation use the [role guide](../guides/BROWSER_GUIDE.md). The quick launcher runs a temporary API and browser UI. Use the [three-terminal setup](../guides/INSTALLATION.md#start-three-terminals-in-the-same-checkout) when the demonstration needs a tracking worker. A signed-in dashboard alone cannot establish worker health.
+
 Use one trusted Windows or Linux host, Python 3.12, uv 0.10.12, Git and a Linux Docker Engine with Compose. Work from the checkout root. The local API and PostgreSQL ports bind to loopback. A disposable evaluation uses independent credentials, test database ports and storage. Native engineering execution requires an explicitly enrolled synthetic checkout and local Docker access. No credentials or authority for live reasoning, remote polling or publication are implied by installation.
 
 ## PowerShell startup

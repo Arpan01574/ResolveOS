@@ -7,7 +7,7 @@ import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -16,12 +16,14 @@ from resolveos.agent.gateway import Config, Provider
 from resolveos.agent.intake import permitted, stamp
 from resolveos.agent.models import Interrupt, Payload, Run
 from resolveos.agent.quota import Blocked, Ledger
+from resolveos.agent.readiness import authenticate
 from resolveos.agent.routing import PROFILE
 from resolveos.agent.runtime import Runtime
 from resolveos.core.errors import Failure
 from resolveos.core.logging import record
 from resolveos.engineering.github import RetryLater
 from resolveos.memory.store import Store, Unit
+from resolveos.ops.generation import generation
 from resolveos.persistence.issues import fetch
 from resolveos.product.governance import approved
 from resolveos.product.repository import get, latest, scoped
@@ -148,6 +150,36 @@ class Worker:
                 config = Config()
                 if dispatch:
                     permitted(config, self.cfg, u.org, u.issue)
+                if dispatch and dispatch.detail.get("generation") != generation(config, self.cfg):
+                    from resolveos.product.repository import scoped
+
+                    from .models import Change
+
+                    renewal = await u.db.scalar(
+                        scoped(u, Change)
+                        .where(
+                            Change.kind == "RESUME_CONFIRMED",
+                            Change.cycle == job.cycle,
+                            Change.detail["run"].as_string() == str(rid),
+                        )
+                        .order_by(Change.sequence.desc())
+                        .limit(1)
+                    )
+                    if (
+                        not renewal
+                        or renewal.actor_id != r.actor_id
+                        or self.cfg.continuation_run != rid
+                        or config.options.guard_backend != "local"
+                        or (
+                            renewal.detail.get("interrupt") != str(job.interrupt_id)
+                            if renewal.detail.get("checkpoint") == "clarification"
+                            else renewal.detail.get("interrupt")
+                            != r.conclusion.get("capacity_wait", {}).get("action")
+                        )
+                        or renewal.detail.get("campaign") != job.campaign
+                        or renewal.detail.get("generation") != generation(config, self.cfg)
+                    ):
+                        raise Failure(409, "worker_generation_mismatch")
                 if (
                     config.provider != "groq_free"
                     or job.campaign != config.options.campaign
@@ -157,6 +189,12 @@ class Worker:
         if not self.provider:
             await asyncio.to_thread(Ledger(config.options).resume_check, rid)
             config.require_groq(lease.org)
+            # Bind the probe and the eventual decision to the same config snapshot.
+            # A rejected or indeterminate credential must leave the action unsent.
+            try:
+                await asyncio.to_thread(authenticate, config, tracked_only=True)
+            except Failure as exc:
+                raise Failure(409, exc.code) from None
         await Runtime(store, self.url, config, provider=self.provider).resume(rid)
         return None
 
@@ -241,7 +279,36 @@ class Worker:
         async with self.sessions.begin() as db:
             j = await fence(db, lease)
             now = await clock(db)
-            if retry and delay <= self.cfg.ceiling and j.generation < j.max_attempts:
+            due = None
+            if (
+                code == "capacity_wait"
+                and j.kind == "RESUME"
+                and self.cfg.resume
+                and j.campaign
+                and j.campaign == self.cfg.campaign
+                and j.run_id
+                and j.generation < j.max_attempts
+            ):
+                run = await db.get(Run, j.run_id)
+                if (
+                    run
+                    and run.organization_id == j.organization_id
+                    and run.issue_id == j.issue_id
+                    and run.status == "RUNNING"
+                    and run.model == PROFILE
+                ):
+                    marker = run.conclusion.get("capacity_wait", {})
+                    if (
+                        marker.get("campaign") == j.campaign
+                        and marker.get("eligible")
+                        and 0 < marker.get("defer_seconds", 0) <= 86401
+                        and marker.get("reason")
+                        in {"daily_exhausted", "minute_exhausted", "provider_limit", "circuit_open"}
+                    ):
+                        due = datetime.fromisoformat(marker["eligible"]) + timedelta(seconds=1)
+            if due:
+                state = "RETRY"
+            elif retry and delay <= self.cfg.ceiling and j.generation < j.max_attempts:
                 state = "RETRY"
             elif retry and delay <= self.cfg.ceiling:
                 state = "DEAD_LETTER"
@@ -250,7 +317,11 @@ class Worker:
             db.add(audit(j, state, now, error=code, duration=elapsed(start)))
             if state == "RETRY":
                 window = min(self.cfg.ceiling, self.cfg.backoff * 2 ** (j.generation - 1))
-                j.due = now + timedelta(seconds=max(delay, random.uniform(window / 2, window)))
+                j.due = (
+                    max(due, now)
+                    if due
+                    else now + timedelta(seconds=max(delay, random.uniform(window / 2, window)))
+                )
             clear(j, state, code)
         if state != "RETRY":
             await self.alert(

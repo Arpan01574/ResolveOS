@@ -1,5 +1,7 @@
 # ResolveMemory
 
+[Documentation](../README.md) · [Architecture](../README.md#architecture)
+
 [Resolution history](../product/ISSUE_LIFECYCLE.md) adds a private candidate after
 confirmed closure. The closure references the target, delivery and request.
 An administrator may explicitly review it into the existing archive. A
@@ -10,12 +12,12 @@ metadata and reminders do not advance the memory journal.
 Issue memory is a working interpretation. A version in the memory journal cannot
 advance an issue version, grant membership, authenticate a source, establish a
 correct total, change a test result or grant workflow approval. The existing
-issue service owns issue writes. No memory HTTP endpoint or model loop runs.
+issue service owns issue writes. The authenticated API exposes scoped knowledge search. ResolveCore accesses memory through registered operations.
 
 ```mermaid
 flowchart TD
     Operator --> Manager[MemoryManager]
-    Future[Future ResolveCore] -. validated contracts .-> Manager
+    CoreAgent[ResolveCore] -->|validated inputs| Manager
     Manager --> Gate[Store checks identity, membership and issue]
     Gate --> Core[Core records and journal]
     Gate --> Recall[Recall projection]
@@ -115,11 +117,11 @@ journal form a persistent checkpoint. There are no model session snapshots.
   evidence and reviewer. Corroborated means reviewed here. Text cannot certify
   an engineering result. Execution lessons include the original outcome.
 
-## Paging, compaction and future integration
+## Paging, compaction and integration
 
 Construct MemoryManager with Store(session_factory, organization_id, user_id,
 issue_id) from authenticated context. Each call checks access again. Trusted
-services own evidence capture and curation. Future tools may reuse the Pydantic
+services own evidence capture and curation. Registered tools can reuse the Pydantic
 JSON schemas below. Never expose the underlying Store, raw SQL, arbitrary
 file input, identity selection or unrestricted operator methods to a model.
 
@@ -139,7 +141,7 @@ once. The runtime owns the corresponding trusted instructions. Pass the current
 user input in Window.query. Only untrusted blocks enter the result. Default cost
 is UTF-8 bytes of each JSON block and a newline, a conservative estimate.
 Counter is injectable. LOCAL.count measures the MiniLM tokenizer including
-special tokens, which is specific to that encoder. Recount the complete future
+special tokens, which is specific to that encoder. Recount the complete
 provider request after serialization.
 
 Current input and issue ID, objective, unresolved pairs and their claims,

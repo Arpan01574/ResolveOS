@@ -174,6 +174,12 @@ def review(api: API, i: Data, packet: Data, attempt: Data) -> None:
                     ("TESTS", "Request tests"),
                     ("REINVESTIGATE", "Reinvestigate"),
                 ]:
+                    if choice == "APPROVE" and not packet["independent_approver"]:
+                        label(
+                            "Another active engineer or administrator must approve this candidate.",
+                            "warn",
+                        )
+                        continue
                     button(
                         text,
                         partial(decide, choice, text),
@@ -181,6 +187,31 @@ def review(api: API, i: Data, packet: Data, attempt: Data) -> None:
                     )
         elif pending:
             label("Approval requires current verified evidence. Check the local artifacts.", "warn")
+        elif pub["status"] in {"APPROVE", "PUBLISHED"}:
+            if pub["status"] == "PUBLISHED":
+                label(
+                    "Draft recorded. Check the publication outcome for the latest remote status.",
+                    "dim",
+                )
+            elif material["destination"]["mode"] == "preview":
+                label(
+                    "Preview only. A real draft requires a separately authorized publication target and fresh review.",
+                    "dim",
+                )
+            else:
+                label(
+                    "Only the designated publisher can submit the bound draft using the GitHub operator command.",
+                    "dim",
+                )
+            link(
+                "Delivery and validation", url(api, "tracking", i["id"]), "fact_check", "secondary"
+            )
+        elif pub["status"] in {"DENY", "CHANGES", "TESTS", "REINVESTIGATE"}:
+            label(
+                "Publication blocked. Record the requested correction in the conversation for owner reassessment.",
+                "warn",
+            )
+            link("Return to investigation", url(api, "conversation", i["id"]), "forum", "secondary")
 
 
 async def engineering(api: API, i: Data, attempt: str) -> None:
@@ -219,6 +250,12 @@ async def engineering(api: API, i: Data, attempt: str) -> None:
                         label("Latest hypothesis", "eyebrow")
                         label(finding["data"]["cause"], "dim")
                         break
+                if escalation := r.get("escalation"):
+                    head("Investigation handoff")
+                    label(human(escalation["reason"]), "warn")
+                    label(escalation["uncertainty"])
+                    label(escalation["next_step"], "dim")
+                    fold("Handoff evidence", escalation)
                 fold("Classification", r["classification"])
                 fold(
                     "Resource usage & blockers",

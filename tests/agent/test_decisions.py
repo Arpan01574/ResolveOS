@@ -27,13 +27,14 @@ async def test_classification_support_excludes_incidental_success(stores, databa
         database,
         call("issue"),
         call("questions"),
+        call("repo_search", term="/productivity/"),
         classify("ENHANCEMENT", "EVIDENCE_SUPPORTED"),
         finish,
     )
     result = await rt.resume(await rt.start())
     evidence = result["classification"]
     assert evidence["committed"]
-    assert len(evidence["evidence"]) == len(evidence["context"]) == 1
+    assert len(evidence["evidence"]) == 2 and len(evidence["context"]) == 1
     assert set(evidence["evidence"]).isdisjoint(evidence["context"])
 
 
@@ -64,6 +65,20 @@ async def test_unverified_resolution(stores, database):
         )
 
     rt = runtime(stores(), database, call("issue"), bad, escalate())
+    rid = await rt.start()
+    assert (await rt.resume(rid))["status"] == "ESCALATED"
+    assert any(e["detail"].get("reason") == "unverified_resolution" for e in await rt.events(rid))
+
+
+async def test_escalation_cannot_assert_completion_without_evidence(stores, database):
+    unsupported = decision(
+        "ESCALATE",
+        [],
+        summary="Use the end of the period.",
+        next_step="No further action required. The date is confirmed.",
+        destination="operator",
+    )
+    rt = runtime(stores(), database, unsupported, escalate())
     rid = await rt.start()
     assert (await rt.resume(rid))["status"] == "ESCALATED"
     assert any(e["detail"].get("reason") == "unverified_resolution" for e in await rt.events(rid))
@@ -110,6 +125,34 @@ async def test_citation_ids_and_shared_schema(stores, database, monkeypatch):
     assert (
         measured["inline_bytes"] > measured["shared_bytes"] and measured["duplicate_text_refs"] >= 2
     )
+
+
+async def test_provider_cannot_cite_observations_displaced_by_questions(stores, database):
+    from resolveos.agent.groq import wire_schema
+    from resolveos.agent.screening import observations
+
+    rt = runtime(
+        stores(),
+        database,
+        call("issue"),
+        call("questions"),
+        ask(),
+        ask(),
+        call("conversation"),
+        escalate(),
+    )
+    rid = await rt.start()
+    pending = (await rt.resume(rid))["pending"]
+    await rt.respond(rid, UUID(pending["id"]), Answer(response="February 2026"))
+    await rt.resume(rid)
+    request = rt.provider.requests[-1]
+    context = json.loads(request.inputs)
+    rows = context["untrusted"]["recent"]
+    assert len(rows) == 5 and rows[3]["status"] == "REJECTED"
+    assert [row["status"] for row in rows[:2]] == ["SUCCEEDED", "SUCCEEDED"]
+    eligible = list(observations(context))
+    assert eligible == [rows[-1]["id"]]
+    assert wire_schema(request)["properties"]["evidence"]["items"]["enum"] == eligible
 
 
 async def test_reject_and_reflect(stores, database):
@@ -214,3 +257,12 @@ async def test_tool_retry(stores, database, monkeypatch):
     assert (
         state["spend"]["retries"] == 1 and attempts == 2 and state["status"] == "HANDOFF_REQUIRED"
     )
+
+
+async def test_product_classification_needs_capability_evidence(stores, database):
+    rt = runtime(
+        stores(), database, call("issue"), classify("NEW_FEATURE", "EVIDENCE_SUPPORTED"), escalate()
+    )
+    result = await rt.resume(await rt.start())
+    assert not result["classification"].get("committed")
+    assert "investigate_capabilities" in str(rt.provider.requests[-1])

@@ -1,5 +1,5 @@
 import json
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 import httpx
 import pytest
@@ -9,8 +9,8 @@ from evaluation_fixtures.agent.reviewer import INTAKE, RECOVERY, check
 from resolveos.agent import groq
 from resolveos.agent.contracts import Decision, Finish
 from resolveos.agent.dispatch import Session
-from resolveos.agent.quota import Blocked, Ledger
-from resolveos.agent.routing import GUARD, SECONDARY, Resolution, Task, select
+from resolveos.agent.quota import Blocked, DailyExhausted, Ledger
+from resolveos.agent.routing import GUARD, PRIMARY, ROUTINE, SECONDARY, Resolution, Task, select
 from resolveos.agent.screening import check_review, review_input, review_schema, verify
 from resolveos.core.errors import Failure
 from tests.agent.test_closure import repair_options
@@ -181,6 +181,59 @@ def test_old_campaign_absolute_stop_counts_all_attempts_and_survives_restart(tmp
         assert db.execute("SELECT count(*) FROM calls").fetchone()[0] == 2
 
 
+def test_daily_retry_checks_both_campaigns_without_debits(tmp_path, monkeypatch):
+    from time import time
+
+    org = uuid4()
+    opts = repair_options(tmp_path, campaign="initial", recovery_stop=30, repair_campaign="repair")
+    initial = Ledger(opts)
+    repair = Ledger(repair_options(tmp_path, campaign="repair", protect_repair=True))
+    check_run = Resolution(id=uuid5(org, "repair/independent-evidence-check"))
+    for model, task, outcome in [
+        (GUARD, Task.SCREEN, "validated"),
+        (SECONDARY, Task.VERIFY, "validated"),
+        (SECONDARY, Task.VERIFY, "verification_disagreement"),
+    ]:
+        ticket = repair.reserve(check_run, uuid4(), model, task, "control", 100, 10)
+        repair.finish(ticket, outcome, 200, 1.0, {})
+    interrupted = Resolution(id=uuid4())
+    for _ in range(6):
+        ticket = initial.reserve(interrupted, uuid4(), GUARD, Task.SCREEN, "screen", 100, 10)
+        initial.finish(ticket, "validated", 200, 1.0, {})
+    ticket = initial.reserve(
+        interrupted, uuid4(), ROUTINE, Task.SELECT, "rechecked_lookup", 500, 80
+    )
+    initial.finish(ticket, "ambiguous_classification", 200, 1.0, {})
+    now = time() + 61
+    monkeypatch.setattr("resolveos.agent.quota.time", lambda: now)
+    before = opts.ledger.read_bytes()
+    assert initial.recovery_preflight(org, interrupted.id)["requests"] == 66 + 23
+    with pytest.raises(Blocked, match="review_check_required"):
+        initial.recovery_preflight(uuid4(), interrupted.id)
+    with pytest.raises(Blocked, match="recovery_receipt"):
+        initial.recovery_preflight(org, uuid4())
+    with pytest.raises(Blocked, match="recovery_limit"):
+        Ledger(opts.model_copy(update={"recovery_stop": 29})).recovery_preflight(
+            org, interrupted.id
+        )
+    assert opts.ledger.read_bytes() == before
+    with initial.transaction() as db:
+        db.execute(
+            "INSERT INTO prior(reference,model,expires,requests,tokens) VALUES(?,?,?,?,?)",
+            ("shared", PRIMARY, now + 120, 1, opts.quota(PRIMARY)[3] - 40000),
+        )
+    before = opts.ledger.read_bytes()
+    assert repair.preflight(readonly=True)["requests"] == 66
+    with pytest.raises(DailyExhausted) as blocked:
+        initial.recovery_preflight(org, interrupted.id)
+    assert blocked.value.models[PRIMARY].units_needed == 64000
+    assert opts.ledger.read_bytes() == before
+    with initial.transaction() as db:
+        db.execute("UPDATE calls SET route='unrelated' WHERE id=?", (ticket.id,))
+    with pytest.raises(Blocked, match="recovery_receipt"):
+        initial.recovery_preflight(org, interrupted.id)
+
+
 def test_focused_controls_never_admit_blocked_engineering(tmp_path):
     from resolveos.agent.routing import PRIMARY
 
@@ -256,6 +309,24 @@ async def test_recovery_selection_rejects_out_of_phase_classification(tmp_path, 
     assert result.error == "invalid_decision" and result.text is None
 
 
+async def test_recovery_lookup_can_gather_evidence_without_classifying(tmp_path, monkeypatch):
+    from resolveos.agent.orchestration import MultiModel
+    from tests.agent.test_orchestration import call, request
+
+    org = uuid4()
+    provider = MultiModel(config(tmp_path, org, retries=0), org)
+    req = request("We are seeing incorrect results", source=str(uuid4()))
+    data = json.loads(req.inputs)
+    u = data["untrusted"]
+    u["rechecked"] = [u["recent"][0]["id"]]
+    u["human"] = [dict(status="ANSWER", response="Daily", question="Period?")]
+    models = stub(monkeypatch, lambda model, _: "0.01" if model == GUARD else call("issue"))
+    result = await provider.generate(req.model_copy(update={"inputs": json.dumps(data)}))
+    assert result.error is None and result.text
+    assert json.loads(result.text)["action"]["kind"] == "CALL_TOOL"
+    assert [m for m in models if m != GUARD] == [ROUTINE]
+
+
 def test_routine_recheck_does_not_take_over_diagnosis():
     u = {
         "recent": [{"id": "previous", "status": "SUCCEEDED"}],
@@ -281,3 +352,116 @@ def test_clarify_then_select_then_reason():
     assert select({"untrusted": u})[0] == Task.SELECT
     u["recent"] = [{"status": "SUCCEEDED", "decision": {"action": {"kind": "CALL_TOOL"}}}]
     assert select({"untrusted": u})[0] == Task.REASON
+
+
+def test_rejected_transport_needs_fresh_screening_and_signed_scope(tmp_path, monkeypatch):
+    from time import time
+
+    from resolveos.agent.routing import SAFETY
+
+    org = uuid4()
+    opts = repair_options(tmp_path, campaign="first", recovery_stop=40, repair_campaign="separate")
+    check_run = Resolution(id=uuid5(org, "separate/independent-evidence-check"))
+    initial = Ledger(opts)
+    repair = Ledger(repair_options(tmp_path, campaign="separate", protect_repair=True))
+    guard = repair.reserve(check_run, uuid4(), GUARD, Task.SCREEN, "control", 100, 10)
+    repair.finish(guard, "validated", 200, 1.0, {})
+    for outcome in ("validated", "verification_disagreement"):
+        ticket = repair.reserve(check_run, uuid4(), SECONDARY, Task.VERIFY, "control", 110, 20)
+        repair.finish(ticket, outcome, 200, 1.0, {})
+    r = Resolution(id=uuid4())
+    for model, task, route in [
+        (GUARD, Task.SCREEN, "objective"),
+        (ROUTINE, Task.SELECT, "rechecked_lookup"),
+        (SAFETY, Task.SAFETY, "high_impact"),
+        (PRIMARY, Task.REASON, "synthesize_observation"),
+    ]:
+        ticket = initial.reserve(r, uuid4(), model, task, route, 150, 100)
+        error = model == PRIMARY
+        initial.finish(
+            ticket, "json_validate_failed" if error else "validated", 400 if error else 200, 1.0, {}
+        )
+    with pytest.raises(Blocked, match="minute_exhausted"):
+        initial.recovery_preflight(org, r.id, transport=True)
+    later = time() + 61
+    monkeypatch.setattr("resolveos.agent.quota.time", lambda: later)
+    before = opts.ledger.read_bytes()
+    assert initial.recovery_preflight(org, r.id, transport=True)["requests"] == 66 + 30
+    with pytest.raises(Blocked, match="recovery_receipt"):
+        initial.recovery_preflight(org, r.id)
+    assert before == opts.ledger.read_bytes()
+    with initial.transaction() as db:
+        db.execute("UPDATE calls SET outcome='verification_disagreement' WHERE id=?", (ticket.id,))
+    with pytest.raises(Blocked, match="recovery_receipt"):
+        initial.recovery_preflight(org, r.id, transport=True)
+
+
+async def test_transport_retry_does_not_consume_independent_reviewer(tmp_path, monkeypatch):
+    opts = repair_options(tmp_path, campaign="first", recovery_stop=40, repair_campaign="separate")
+    session = Session(SecretStr("offline"), opts, Resolution(id=uuid4()), uuid4())
+    seen = []
+
+    async def exchange(key, body, seconds):
+        seen.append((body["model"], body["response_format"]["type"]))
+        if len(seen) == 1:
+            return httpx.Response(400, json={"error": {"code": "json_validate_failed"}})
+        return ok(PRIMARY, '{"choice":"read"}')
+
+    monkeypatch.setattr(groq, "exchange", exchange)
+    model, result = await session.ask(
+        Task.REASON,
+        "synthesize_observation",
+        "untrusted",
+        "Select one JSON choice",
+        {"type": "object"},
+        100,
+        json.loads,
+    )
+    assert seen == [(PRIMARY, "json_schema"), (PRIMARY, "json_object")]
+    assert model == PRIMARY and result == {"choice": "read"}
+
+
+async def test_campaign_read_timeout_requires_reconciliation(tmp_path, monkeypatch):
+    s = Session(SecretStr("offline"), repair_options(tmp_path), Resolution(id=uuid4()), uuid4())
+
+    async def lost(*args):
+        raise httpx.ReadTimeout("no receipt")
+
+    monkeypatch.setattr(groq, "exchange", lost)
+    with pytest.raises(Failure, match="timeout"):
+        await s.ask(Task.REASON, "test", "text", "system", {"type": "object"}, 32, str)
+    assert len(s.events) == 1 and s.events[0]["outcome"] == "timeout"
+
+
+def test_size_refusal_excludes_charged_slots_from_remaining_plan(tmp_path):
+    from time import time
+
+    org = uuid4()
+    opts = repair_options(tmp_path, campaign="first", recovery_stop=30, repair_campaign="separate")
+    initial = Ledger(opts)
+    check_run = Resolution(id=uuid5(org, "separate/independent-evidence-check"))
+    repair = Ledger(repair_options(tmp_path, campaign="separate", protect_repair=True))
+    for model, task, outcome in [
+        (GUARD, Task.SCREEN, "validated"),
+        (SECONDARY, Task.VERIFY, "validated"),
+        (SECONDARY, Task.VERIFY, "verification_disagreement"),
+    ]:
+        ticket = repair.reserve(check_run, uuid4(), model, task, "control", 110, 20)
+        repair.finish(ticket, outcome, 200, 1.0, {})
+    r = Resolution(id=uuid4())
+    for model, task, route in [(GUARD, Task.SCREEN, "observation")] * 6 + [
+        (ROUTINE, Task.SELECT, "rechecked_lookup"),
+        (PRIMARY, Task.REASON, "prior_failure"),
+    ]:
+        ticket = initial.reserve(r, uuid4(), model, task, route, 150, 100)
+        initial.finish(
+            ticket,
+            "json_validate_failed" if model == PRIMARY else "validated",
+            400 if model == PRIMARY else 200,
+            1.0,
+            {},
+        )
+    with pytest.MonkeyPatch.context() as patch:
+        future = time() + 61
+        patch.setattr("resolveos.agent.quota.time", lambda: future)
+        assert initial.recovery_preflight(org, r.id, transport=True)["requests"] == 66 + 22

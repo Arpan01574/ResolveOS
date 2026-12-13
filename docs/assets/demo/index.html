@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>ResolveOS · Video walkthroughs</title>
+  <link rel="icon" href="../../../src/resolveos/ui/mark.svg">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; color: #13223d; background: #f4f6fc; font: 16px/1.55 system-ui,sans-serif }
+    header { background: white; border-bottom: 1px solid #dfe4f1 }
+    nav,main { width: min(1060px,93%); margin: auto }
+    nav,.controls,.title,.brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+    nav { padding: 15px 0 }
+    .brand { margin-right: auto; font-weight: 740; font-size: 19px; letter-spacing: -.5px }
+    a { color: #4033b7; font-weight: 600; text-underline-offset: .23em }
+    nav a { text-decoration: none; font-size: .92rem }
+    h1,h2,p { margin: 0 }
+    h1,h2 { line-height: 1.2; letter-spacing: -.035em }
+    h1 { font-size: clamp(1.8rem,4vw,2.7rem); margin: 36px 0 10px }
+    h2 { font-size: clamp(1.22rem,3.2vw,1.55rem) }
+    p { color: #485970 }
+    article { margin: 28px 0; padding: clamp(12px,2.4vw,26px); background: white; border: 1px solid #dde3ef;
+      border-radius: 20px; box-shadow: 0 8px 32px #26305508 }
+    article p { margin: 9px 0 18px }
+    .title span { font-size: .88rem; font-variant-numeric: tabular-nums; color: #5244bb; font-weight: 700 }
+    .title time { margin-left: auto; font-size: .88rem; color: #485970 }
+    video { display: block; width: 100%; aspect-ratio: 1440/912; background: #101c35; border: 1px solid #d9dfee; border-radius: 10px }
+    .controls { margin-top: 16px; gap: 8px }
+    button { font: 600 .88rem/1.3 system-ui,sans-serif; border: 1px solid #dbe0f0; color: #293e61;
+      cursor: pointer; background: white; padding: .64em .92em; border-radius: 8px }
+    button:hover,button[aria-current=true] { background: #efedff; color: #4232b7; border-color: #b9adff }
+    button.stop { color: white; background: #283959; border-color: #283959 }
+    :focus-visible { outline: 3px solid #6052ee; outline-offset: 3px }
+    footer { margin-bottom: 42px; font-size: .92rem }
+    @media(max-width: 560px) { .brand { width: 100% } .title time { margin: 0 } }
+  </style>
+</head>
+<body>
+  <header><nav aria-label="Walkthroughs">
+    <div class="brand"><img width="32" height="32" src="../../../src/resolveos/ui/mark.svg" alt="">ResolveOS</div>
+    <a href="#demo">Product walkthrough</a><a href="#intake">Intake and assignment</a>
+    <a href="#advanced">Evidence and follow-up</a>
+  </nav></header>
+  <main>
+    <h1>From issue to decision</h1>
+    <p>Three silent, captioned Studio recordings. Press play or choose a chapter. Each player remembers its position while you switch.</p>
+    <article id="demo">
+      <div class="title"><span>01</span><h2 id="tour-title">Product walkthrough</h2><time datetime="PT1M5S">1:05</time></div>
+      <p>Compare the results of two supplied fixes. Then follow a separate productivity request from the proposed approach to dependent tickets.</p>
+      <video aria-labelledby="tour-title" controls playsinline preload="metadata" poster="../screenshots/overview.png" src="ResolveOS-demo.mp4">
+        <a href="ResolveOS-demo.mp4">Open product walkthrough</a>
+      </video>
+      <div class="controls" role="group" aria-label="Product chapters">
+        <button class="stop" aria-label="Stop product walkthrough and return to start">■ Stop</button>
+        <button data-at="0">0:00 Queue</button><button data-at="9">0:09 Investigation</button>
+        <button data-at="13.54">0:14 First check</button><button data-at="22.64">0:23 Correction</button>
+        <button data-at="33.61">0:34 Product</button><button data-at="51.90">0:52 Revisions</button>
+        <button data-at="58.07">0:58 Tickets</button>
+      </div>
+    </article>
+    <article id="intake">
+      <div class="title"><span>02</span><h2 id="intake-title">Intake and assignment</h2><time datetime="PT55S">0:55</time></div>
+      <p>A requester reports different totals. An administrator assigns the issue and the engineer opens the same conversation.</p>
+      <video aria-labelledby="intake-title" controls playsinline preload="metadata" poster="../screenshots/report.png" src="ResolveOS-intake.mp4">
+        <a href="ResolveOS-intake.mp4">Open intake and assignment</a>
+      </video>
+      <div class="controls" role="group" aria-label="Intake chapters">
+        <button class="stop" aria-label="Stop intake and return to start">■ Stop</button>
+        <button data-at="0">0:00 Requester</button><button data-at="20.89">0:21 Saved report</button>
+        <button data-at="24.62">0:25 Admin</button><button data-at="36.46">0:36 Reason</button>
+        <button data-at="48.61">0:49 Engineer</button>
+      </div>
+    </article>
+    <article id="advanced">
+      <div class="title"><span>03</span><h2 id="advanced-title">Evidence, decisions and follow-up</h2></div>
+      <p>See how a missing detail, a policy restriction and a disagreement lead to different next steps. Follow the evidence through validation and background work.</p>
+      <video aria-labelledby="advanced-title" controls playsinline preload="metadata" poster="../screenshots/advanced.png" src="ResolveOS-advanced.mp4">
+        <a href="ResolveOS-advanced.mp4">Open evidence, decisions and follow-up</a>
+      </video>
+      <div class="controls" role="group" aria-label="Evidence and follow-up chapters">
+        <button class="stop" aria-label="Stop evidence and follow-up and return to start">■ Stop</button>
+        <button data-at="0">Clarification</button><button data-at="29.05">Policy</button>
+        <button data-at="54.96">Conflict</button><button data-at="90.76">Knowledge</button>
+        <button data-at="131.03">Validation</button><button data-at="161.09">Requester</button>
+        <button data-at="170.26">Notifications</button><button data-at="187.64">Operations</button>
+      </div>
+    </article>
+    <footer>Recorded in Chrome with synthetic accounts and inference disabled. The engineering checks are saved Docker results. The third recording uses an isolated copy for the reply and the local worker run.</footer>
+  </main>
+  <script>
+    const players = document.querySelectorAll('video')
+    for (const player of players) {
+      const section = player.closest('article')
+      const chapters = [...section.querySelectorAll('[data-at]')]
+      player.addEventListener('play', () => {
+        for (const other of players) if (other !== player) other.pause()
+      })
+      section.querySelector('.stop').onclick = () => {
+        player.pause()
+        player.currentTime = 0
+      }
+      for (const chapter of chapters) {
+        chapter.onclick = () => {
+          player.currentTime = Number(chapter.dataset.at)
+          player.play()
+        }
+      }
+      player.addEventListener('timeupdate', () => {
+        const active = chapters.filter(b => Number(b.dataset.at) <= player.currentTime).pop()
+        for (const b of chapters) b.setAttribute('aria-current', String(b === active))
+      })
+    }
+  </script>
+</body>
+</html>

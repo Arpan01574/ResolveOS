@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query
 
 from resolveos.agent.models import Payload
 from resolveos.product.contracts import Assignment, Release, Resolve, Target
-from resolveos.product.governance import disclose
+from resolveos.product.governance import archive, disclose
 from resolveos.product.revisions import appoint, resolve
 from resolveos.product.tickets import release
 from resolveos.product.views import View, inspect
@@ -37,6 +37,11 @@ async def assign(agent: Agent, data: Assignment) -> Payload:
 async def share(agent: Agent, data: Target) -> Payload:
     await disclose(agent.store, data)
     return {"number": data.number}
+
+
+@router.post("/archive")
+async def preserve(agent: Agent, data: Target) -> Payload:
+    return {"document": await archive(agent.store, data)}
 
 
 @router.post("/resolve")

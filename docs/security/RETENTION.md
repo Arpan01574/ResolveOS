@@ -1,5 +1,7 @@
 # Retention and storage
 
+[Documentation](../README.md) · [Security and operations](../README.md#security-and-operations)
+
 Keep the organization, issues, messages, business events, decisions, PRD revisions, tickets, investigations, attempts, verification receipts, approvals, delivery evidence, responses, disputes and promoted knowledge indefinitely in this demonstration. Keep the audit history even if authorization later expires. Preserve jobs, attempts, notices, graph checkpoints and publication journals for reconciliation. The installed AsyncPostgresSaver exposes adelete_thread, adelete_for_runs and aprune. LangGraph thread deletion can remove resumable state and pending writes. No arbitrary checkpoint deletion or automatic job expiry runs here.
 
 ## Preview first

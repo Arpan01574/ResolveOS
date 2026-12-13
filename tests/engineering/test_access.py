@@ -117,6 +117,8 @@ async def test_gateway_envelopes(enrolled, stores, database, monkeypatch, tmp_pa
                 json.dumps(
                     dict(
                         candidate_digest=packet["candidate_digest"],
+                        verification=packet["verification"],
+                        supporting=dict.fromkeys(packet["evidence"], True),
                         addresses_problem=True,
                         evidence_consistent=True,
                         concerns=[],

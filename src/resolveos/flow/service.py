@@ -25,6 +25,7 @@ from .contracts import (
     Enroll,
     Feedback,
     Goal,
+    InspectDelivery,
     JobControl,
     JobKind,
     Link,
@@ -34,6 +35,7 @@ from .contracts import (
     Settings,
     TicketAction,
     Transition,
+    UseHistory,
     Verify,
 )
 from .core import (
@@ -53,7 +55,7 @@ from .core import (
 from .models import Block, Case, Change, Job, Relation
 from .queue import ACTIVE, cancel, clear, enqueue
 from .tracking import reconcile, ticket_action
-from .validation import deliver, findings, target, validate
+from .validation import deliver, findings, inspect_delivery, target, validate
 
 
 async def learning(u: Unit, c: Case, decision: Change, summary: str) -> UUID:
@@ -349,6 +351,10 @@ async def execute(store: Store, x: Command) -> Payload:
             return await transition(u, c, x)
         if issue.status in STOP:
             raise Failure(409, "inactive_issue")
+        if isinstance(x, UseHistory):
+            from .history import grant
+
+            return await grant(u, c, x)
         if isinstance(x, JobControl):
             return await jobs(u, c, x)
         if isinstance(x, Goal):
@@ -356,6 +362,8 @@ async def execute(store: Store, x: Command) -> Payload:
             return {"target": t.id, "number": t.number}
         if isinstance(x, (Receipt, Attest)):
             return await deliver(u, c, x)
+        if isinstance(x, InspectDelivery):
+            return await inspect_delivery(u, c, x)
         if isinstance(x, (Verify, Feedback)):
             return await validate(u, c, x)
         if isinstance(x, TicketAction):

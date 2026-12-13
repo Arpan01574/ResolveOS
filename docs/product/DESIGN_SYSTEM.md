@@ -1,5 +1,9 @@
 # ResolveOS design system
 
+[Documentation](../README.md) · [Workflows](REQUIREMENTS.md)
+
+See the [desktop walkthrough](../../README.md#product-tour), [mobile dashboard](../assets/screenshots/mobile-overview.png) and [mobile review dialog](../assets/screenshots/mobile-approval.png). The [recordings](../guides/EVALUATION_GUIDE.md) use on-screen captions, manual playback and chapter navigation. All three players start paused.
+
 The two branching paths in [the mark](../../src/resolveos/ui/mark.svg) share a single origin. A compact rounded square holds the mark on both backgrounds. The sign-in illustration follows a report through alternative paths to a check. No remote fonts, stock imagery, brand assets or external icon calls are required.
 
 ## Tokens

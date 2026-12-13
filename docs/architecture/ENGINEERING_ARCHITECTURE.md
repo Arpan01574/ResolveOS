@@ -1,6 +1,8 @@
 # ResolveEngine architecture
 
-ResolveEngine extends a ResolveCore run. Only the operator or an authenticated engineer or administrator can start one with a specific objective. Normal runs retain their original tools. The [repair workflow](../engineering/REPAIR_WORKFLOW.md) describes setup and recovery. [Evaluation](../evaluation/ENGINEERING_EVALUATION.md) separates local evidence from outstanding integration checks.
+[Documentation](../README.md) · [Architecture](../README.md#architecture)
+
+ResolveEngine extends a ResolveCore run. Only the operator or an authenticated engineer or administrator can start one with a specific objective. Normal runs retain their original tools. The [repair workflow](../engineering/REPAIR_WORKFLOW.md) describes setup and recovery. The [engineering evaluation](../evaluation/ENGINEERING_EVALUATION.md) covers protected workflows and the limits of the live investigation.
 
 ```mermaid
 flowchart TD

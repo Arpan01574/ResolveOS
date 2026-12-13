@@ -1,5 +1,7 @@
 # PostgreSQL backup and recovery
 
+[Documentation](../README.md) · [Security and operations](../README.md#security-and-operations)
+
 Use the trusted workstation and the Compose **development** db service. Its owner is resolveos_owner. The API uses resolveos_app. This workflow requires PostgreSQL 17 with vector, both roles, Docker Compose, Git and the matching source revision. It uses the image's [pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) and [pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html). Never restore an untrusted archive. SQL in an archive executes with the restoring operator's authority.
 
 ## Take and verify a snapshot
@@ -30,4 +32,4 @@ The full custom dump includes public and resolve_graph, data, indexes, trigger f
 
 `uv run --locked --group semantic python -m evaluation_fixtures.guard.recovery` is for an isolated, disposable **ros-guard** project on the standard local ports only. It inserts synthetic data. Never aim it at an existing installation. Start db, run migrate and generate independent local credentials first. It needs the development owner credential only during seeding. The restore itself runs in the db container.
 
-Archive `fcc0972f-48b1-427e-ab1e-f6a87270112f` measured 270,463 bytes and 0.971 seconds for backup. Restore took 0.916 seconds on PostgreSQL 17.12 with vector 0.8.7 and migration 0007. A second CLI verification restored in 1.192 seconds. Times exclude seeding, inspection, operator work and cutover. All 48 table counts and sorted full-row fingerprints matched, including 17 checkpoints, 46 checkpoint writes, 3 issues, 4 messages, 4 issue events, 5 evidence rows, one revision, one review, one approval, two tickets, one engineering investigation, 12 lifecycle events, 10 notices, one delivery and validation, one pulse and seven jobs. Six unfinished jobs remained frozen. One application startup, readiness, authentication and eight scoped reads succeeded. The restricted role passed pre-quarantine checks. The application never acquired write access to the restored copy. This is one workstation drill with synthetic records.
+In a controlled restore on PostgreSQL 17, all 48 table counts and sorted row fingerprints matched. Six unfinished jobs stayed frozen. The restricted role passed pre-quarantine checks, and application startup, readiness, authentication and eight scoped reads succeeded. The restored copy remained read-only for the application. Measure recovery time on the intended host with representative data.

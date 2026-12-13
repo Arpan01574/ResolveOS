@@ -240,3 +240,40 @@ async def test_http_owner_queue_no_provider_on_request(ctx, database, issue, tmp
             "Controlled HTTP envelope bytes",
             [(e["task"], e["body_bytes"], e["schema_bytes"]) for e in envelopes],
         )
+
+
+async def test_worker_refuses_changed_screening_backend(
+    ctx, database, issue, tmp_path, monkeypatch
+):
+    from resolveos.agent.quota import Ledger
+    from resolveos.api.agent import settings
+    from tests.agent.test_orchestration import config
+
+    store = Store(ctx.db, ctx.org.id, ctx.users["admin"].id, UUID(issue.rsplit("/", 1)[1]))
+    await enroll(ctx, store, "admin")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("RESOLVEOS_FLOW_RESUME", "true")
+    monkeypatch.setenv("RESOLVEOS_FLOW_CAMPAIGN", "guard_test")
+    monkeypatch.setenv("RESOLVEOS_FLOW_INVESTIGATION_ISSUE", str(store.issue_id))
+    cfg = config(tmp_path, ctx.org.id, campaign="guard_test")
+    cfg.options = cfg.options.model_copy(
+        update={"ledger": tmp_path / ".resolve_cache" / "groq.sqlite3"}
+    )
+    with Ledger(cfg.options).transaction():
+        pass
+    monkeypatch.setitem(ctx.client._transport.app.dependency_overrides, settings, lambda: cfg)
+    path = issue + "/agent/runs/dispatch"
+    owner = ctx.auth("admin")
+    preview = (await ctx.client.get(path, headers=owner)).json()
+    accepted = await ctx.client.post(path, headers=owner, json={"binding": preview["binding"]})
+    assert accepted.status_code == 202
+    rid = UUID(accepted.json()["id"])
+    changed = cfg.model_copy(deep=True)
+    changed.options = cfg.options.model_copy(update={"guard_backend": "local"})
+    monkeypatch.setattr("resolveos.flow.worker.Config", lambda: changed)
+    assert await worker(ctx, database, "RESUME").once()
+    async with ctx.db() as db:
+        job = await db.scalar(select(Job).where(Job.run_id == rid))
+        assert job.error == "worker_generation_mismatch"
+    with Ledger(cfg.options).snapshot() as db:
+        assert db.execute("SELECT count(*) FROM calls").fetchone()[0] == 0

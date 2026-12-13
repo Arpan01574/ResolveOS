@@ -346,6 +346,19 @@ async def governance(
         if not current:
             return
         target = dict(number=number, digest=status["digest"])
+        if status["state"] == "APPROVED" and api.role == "ADMIN":
+            button(
+                "Archive approved revision",
+                partial(
+                    decision,
+                    api,
+                    path + "/archive",
+                    "Archive approved revision",
+                    "Retain this approved document as private history. Reuse on another issue requires a separate administrator decision.",
+                    target,
+                    False,
+                ),
+            )
         if status["state"] == "APPROVED" and not tickets:
             plans = await api.fetch(path, view="plans")
             for p in plans["plans"]:

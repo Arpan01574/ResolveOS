@@ -7,13 +7,13 @@ from resolveos.agent.contracts import Decision, Finish
 from resolveos.agent.dispatch import Session, encode
 from resolveos.agent.gateway import Config
 from resolveos.agent.quota import Blocked, Ledger
-from resolveos.agent.routing import PRIMARY, Resolution, Task
+from resolveos.agent.routing import PRIMARY, RECOVERY_PLAN, Resolution, Task
 from resolveos.agent.screening import Screen, verify
 from resolveos.core.errors import Failure
 
 # Protect the full engineering floor in addition to the verification and recovery envelope.
 INTAKE = {Task.SCREEN: 1, Task.VERIFY: 3}
-RECOVERY = {Task.SCREEN: 19, Task.SAFETY: 3, Task.REASON: 4, Task.SELECT: 2, Task.VERIFY: 2}
+RECOVERY = dict(RECOVERY_PLAN)
 
 
 async def check(config: Config, org: UUID) -> dict[str, object]:

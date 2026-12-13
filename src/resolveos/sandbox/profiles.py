@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .docker import Docker, Infrastructure, Output
+from .outcome import Reading, ReportScope, observe
 
 RUNNER = "collectcrm-runner:dev"
 CHECK = "collectcrm-check:dev"
@@ -74,7 +75,13 @@ def pin(docker: Docker) -> dict[str, str]:
 
 
 def execute(
-    docker: Docker, source: Path, suite: str, images: dict[str, str] | None = None
+    docker: Docker,
+    source: Path,
+    suite: str,
+    images: dict[str, str] | None = None,
+    *,
+    delivery: ReportScope | None = None,
+    readings: list[Reading] | None = None,
 ) -> Output:
     pinned = images or {k: k for k in IMAGES}
     mount = ("--mount", f"type=bind,source={source.resolve()},target=/app/sample_crm,readonly")
@@ -179,7 +186,7 @@ def execute(
         options=("-d", "--network-alias", "candidate", *mount),
         env=common | {"CRM_API_PASSWORD": api, "CRM_API_KEY": key},
     )
-    return docker.restricted(
+    output = docker.restricted(
         "verifier",
         pinned[CHECK],
         network=True,
@@ -187,3 +194,8 @@ def execute(
         command=(suite,),
         strict=False,
     )
+    if delivery and output.code in {0, 1}:
+        if not images or readings is None or suite not in {"collection_dashboard", "date_boundary"}:
+            raise Infrastructure("invalid_delivery_probe")
+        readings.append(observe(docker, pinned[RUNNER], key, delivery))
+    return output

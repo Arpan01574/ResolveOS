@@ -18,7 +18,7 @@ from resolveos.product.contracts import fingerprint
 from resolveos.product.repository import active_role, get, latest, scoped
 from resolveos.product.tickets import batch
 
-from .contracts import Attest, Feedback, Goal, Receipt, Verify
+from .contracts import Attest, Check, Feedback, Goal, InspectDelivery, Receipt, Verify
 from .core import STAFF, block, open_blocks, record, resolve, responsible
 from .models import Case, Change, Delivery, Job, Relation, Response, Target, Validation, Work
 from .queue import clock
@@ -304,6 +304,66 @@ async def deliver(u: Unit, c: Case, x: Receipt | Attest, *, isolated: bool = Fal
     return dict(delivery=d.id, binding=binding)
 
 
+async def measured(u: Unit, t: Target, d: Delivery) -> Payload | None:
+    if not d.environment.startswith("ros-"):
+        return None
+    row = await u.db.scalar(
+        scoped(u, Change)
+        .where(
+            Change.kind == "ISOLATED_EXECUTION",
+            Change.cycle == t.cycle,
+            Change.detail["artifact"].as_string() == d.artifact,
+            Change.detail["target"].as_string() == str(t.id),
+            Change.detail["environment"].as_string() == d.environment,
+        )
+        .order_by(Change.sequence.desc())
+        .limit(1)
+    )
+    if not row:
+        return None
+    return {
+        k: row.detail.get(k)
+        for k in ("original_observation", "expected", "matched", "cleanup", "operation", "checks")
+    }
+
+
+async def inspect_delivery(u: Unit, c: Case, x: InspectDelivery) -> Payload:
+    """Bind a staff decision and both attestations to one isolated execution atomically."""
+    await responsible(u, c)
+    t = await head(u, c)
+    d = await delivery(u, t) if t else None
+    if not t or t.kind != "REPAIR" or not d or d.binding != x.binding:
+        raise Failure(409, "stale_delivery")
+    observation = await measured(u, t, d)
+    if not observation or not observation["operation"] or not observation["checks"]:
+        raise Failure(409, "delivery_proof_missing")
+    checks = {}
+    passed = all(v is True for v in observation["checks"].values())
+    if not passed and x.outcome == "PASSED":
+        raise Failure(409, "regression_failure")
+    for purpose in ("expected", "regressions"):
+        proof_id = await deliver(
+            u,
+            c,
+            Attest(
+                action="attest",
+                reason=x.reason,
+                target=t.id,
+                environment=d.environment,
+                artifact=d.artifact,
+                purpose=purpose,
+            ),
+        )
+        checks[purpose] = Check(
+            outcome=x.outcome if purpose == "expected" else ("PASSED" if passed else "FAILED"),
+            method=f"Staff inspection of isolated execution {observation['operation']}",
+            evidence=proof_id["evidence"],
+        )
+    return await validate(
+        u, c, Verify(action="validate", binding=x.binding, reason=x.reason, checks=checks)
+    )
+
+
 async def validate(u: Unit, c: Case, x: Verify | Feedback) -> Payload:
     issue = await fetch(u.db, u.access, u.issue)
     t = await head(u, c)
@@ -348,6 +408,17 @@ async def validate(u: Unit, c: Case, x: Verify | Feedback) -> Payload:
         or x.measures.keys() != t.definition["metrics"].keys()
     ):
         raise Failure(409, "coverage_required")
+    observation = await measured(u, t, d)
+    if observation and (
+        not observation.get("original_observation") or observation.get("cleanup") != "clean"
+    ):
+        raise Failure(409, "delivery_proof_missing")
+    if (
+        observation
+        and observation.get("matched") is not True
+        and x.checks["expected"].outcome == "PASSED"
+    ):
+        raise Failure(409, "original_outcome_mismatch")
     success = True
     for key, test in x.checks.items():
         await proof(u, t, test.evidence, d.environment, d.artifact, key)
@@ -453,6 +524,7 @@ async def findings(u: Unit, c: Case) -> Payload:
         blocking_reasons=reasons,
         target=t.id if t else None,
         definition=t.definition if t else None,
+        measurement=await measured(u, t, d) if t and d else None,
         delivery=d.id if d else None,
         receipt=dict(
             artifact=d.artifact, environment=d.environment, evidence=d.proof, at=d.created_at

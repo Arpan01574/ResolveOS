@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from resolveos.core.admission import admit
@@ -116,6 +116,13 @@ async def claim(sessions: Sessions, org: UUID, cfg: Settings) -> Lease | None:
             .where(
                 Job.organization_id == org,
                 Job.kind.in_(cfg.enabled),
+                # A scoped worker must never claim (and pause) a sibling's run.
+                or_(Job.kind != "RESUME", Job.campaign == cfg.campaign)
+                if cfg.resume and cfg.campaign
+                else true(),
+                or_(Job.kind != "RESUME", Job.issue_id == cfg.investigation_issue)
+                if cfg.resume and cfg.investigation_issue
+                else true(),
                 or_(
                     (Job.state.in_(("PENDING", "RETRY"))) & (Job.due <= now),
                     (Job.state == "RUNNING") & (Job.expires <= now),

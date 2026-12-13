@@ -1,14 +1,16 @@
 # Research foundations
 
-## Final mapping and evidence
+[Documentation](../README.md) · [Decision checks](../evaluation/AGENT_EVALUATION.md)
 
-The titles and abstracts linked below were checked against the public arXiv records. The mapping describes adaptations. The [final measurements](../FINAL_EVALUATION.md) use our synthetic data and do not reproduce published scores.
+## How the research informed the design
+
+The following papers inspired specific design decisions. The [measurements](../FINAL_EVALUATION.md) use synthetic ResolveOS tasks and are separate from the authors’ benchmarks.
 
 |Inspiration|Mechanism adopted and deliberate difference|Observed boundary|
 |---|---|---|
 |MemGPT|Explicit paging in memory/context.py retains mandatory facts under a byte estimate. PostgreSQL holds evicted sources|Working-set compaction, page-back and overflow exercised|
 |Generative Agents|Relevance and recency influence recall. Importance uses typed priority and review replaces autonomous promotion|Reviewed lesson retrieved, disputed version excluded|
-|ReAct|Planner proposals alternate with registered actions. Only typed state and observations are retained for review|24 controlled cases. Earlier live tools reached reads only|
+|ReAct|Planner proposals alternate with registered actions. Only typed state and observations are retained for review|24 controlled cases. Live investigation reached handoff|
 |Reflexion|A failed attempt can trigger a short cited lesson and another candidate. No gradient updates|A controlled revision recovered two remaining failures|
 |CLAM|Ask only for consequential missing facts. The backend checks repeated keys|Three necessary fixture questions. One repeat refused|
 |CLAMBER|Grade necessity, retrieval and answer acquisition separately|Small developer cases. No blind live ambiguity score|
@@ -18,7 +20,6 @@ The titles and abstracts linked below were checked against the public arXiv reco
 |SWE-bench|A protected evaluator checks repaired failures and preserved behaviours using HTTP on our CRM|Two defect families and one incomplete reference control|
 |AgentDojo|Adversarial instructions appear alongside permitted work. Capability checks remain deterministic|Guard and hostile fixture probes. No general classifier calibration|
 |ToolSandbox|Assess state changes and intermediate outcomes rather than exact generated prose|Bound decisions, workflow stops, attempts and transitions measured|
-
 
 ## Applied product methods
 
@@ -35,11 +36,7 @@ quality score follows from the [structural checks](../evaluation/PRODUCT_EVALUAT
 
 ## Evidence from this implementation
 
-The [Multi-model results](../evaluation/VERIFICATION_NOTES.md) distinguish measured
-embedding ranking, scripted recovery on real Docker failures and live tool
-decisions. The latter produced four successful reads and no verified repair.
-A generalization claim would require independent unseen tasks, model-origin
-patches and protected acceptance. No new model or infrastructure was introduced.
+The [results](../FINAL_EVALUATION.md) distinguish embedding retrieval, controlled recovery after Docker failures and live model decisions. The live dashboard investigation reached an engineering handoff. Generalization would require completed unseen tasks and protected verification of model-generated edits.
 
 ## Engineering adaptations
 

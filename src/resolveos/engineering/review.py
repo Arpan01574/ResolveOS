@@ -29,6 +29,37 @@ def fingerprint(value: Details) -> str:
     return digest(json.dumps(value, sort_keys=True, separators=(",", ":")))
 
 
+def review_sources(packet: Details) -> Details:
+    return {
+        f"s{index}": {"action": ref, "observation": packet["evidence"][ref]}
+        for index, ref in enumerate(sorted(packet["evidence"]), 1)
+    }
+
+
+def check_binding(report: ReviewReport, packet: Details) -> None:
+    if report.candidate_digest != packet["candidate_digest"]:
+        raise Failure(422, "review_digest_mismatch")
+    if report.verification != packet["verification"]:
+        raise Failure(422, "review_verification_mismatch")
+    if report.supporting.keys() != review_sources(packet).keys():
+        raise Failure(422, "invalid_review_citations")
+
+
+def excerpt(row: Action, line: int) -> str:
+    """Keep the actual source near the cited line ahead of index metadata."""
+    data = row.observation.get("data", {})
+    if (row.decision or {}).get("action", {}).get("tool") == "inspect_symbol" and data.get(
+        "source"
+    ):
+        lines = data["source"].splitlines()
+        start = max(0, min(len(lines) - 1, line - data["first"]) - 2)
+        return (
+            f"{data['symbol']} from line {data['first'] + start} (excerpt)\n"
+            + "\n".join(lines[start:])
+        )[:420]
+    return str(data)[:420]
+
+
 async def evidence(u: Unit, r: Run, i: Investigation) -> tuple[Attempt, Verification, Details]:
     approved(u, i.baseline)
     attempts = await entries(u, i, Attempt)
@@ -46,13 +77,19 @@ async def evidence(u: Unit, r: Run, i: Investigation) -> tuple[Attempt, Verifica
     if r.disposition.get("disposition") == "INTENTIONAL_POLICY_RESTRICTION":
         raise Failure(409, "policy_review_required")
     refs = last.proposal["evidence"]
-    rows = await actions(u, r)
+    from resolveos.agent.source_evidence import linked_sources
+
+    rows = await actions(u, r) + await linked_sources(u, r, i.baseline)
+    if not set(refs).issubset({str(row.id) for row in rows}):
+        raise Failure(409, "changed_evidence")
     packet = dict(
         problem=r.objective,
         specification=i.objective,
         hypothesis=last.proposal["hypothesis"],
         evidence={
-            str(x.id): str(x.observation.get("data", ""))[:420] for x in rows if str(x.id) in refs
+            str(x.id): excerpt(x, last.proposal["hypothesis"]["line"])
+            for x in rows
+            if str(x.id) in refs
         },
         risk=last.proposal["change"]["risk"],
         candidate_digest=last.candidate,
@@ -121,6 +158,7 @@ async def request(c: Scope, r: Run, a: Action, i: Investigation) -> Details:
     last, proof, value = await material(u, r, i)
     checks = a.usage.get("checks", {})
     report = ReviewReport.model_validate(checks.get("patch_review", {}))
+    check_binding(report, value["packet"])
     if (
         not report.acceptable
         or report.candidate_digest != last.candidate

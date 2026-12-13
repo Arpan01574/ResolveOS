@@ -8,7 +8,8 @@ import httpx
 
 from resolveos.agent.gateway import Config
 from resolveos.agent.quota import Blocked, DailyExhausted, Ledger
-from resolveos.agent.routing import MODELS
+from resolveos.agent.routing import GUARD, MODELS
+from resolveos.core.errors import Failure
 
 
 def credential_tag(config: Config) -> str:
@@ -68,6 +69,47 @@ def catalog(config: Config) -> dict[str, object]:
     return dict(status=status, result=result, **public)
 
 
+def authenticate(config: Config, *, tracked_only: bool = False) -> dict[str, object]:
+    """Authenticate a replacement without recharging a checked key or resetting a campaign."""
+    config.require_groq(config.organization)
+    campaign = config.options.campaign
+    if not campaign:
+        raise Failure(409, "campaign_required")
+    tag = credential_tag(config)
+    ledger = Ledger(config.options)
+    try:
+        with ledger.snapshot() as db:
+            tracked = (
+                db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='provider_checks' AND type='table'"
+                ).fetchone()
+                and db.execute(
+                    "SELECT 1 FROM provider_checks WHERE campaign=? LIMIT 1", (campaign,)
+                ).fetchone()
+            )
+            # A resume may renew an enrolled campaign's existing authentication.
+            # Only an explicit operator check may enroll a campaign in metadata calls.
+            if not tracked and tracked_only:
+                return {"result": "not_enrolled"}
+            if tracked:
+                row = db.execute(
+                    "SELECT status,result FROM provider_checks WHERE campaign=? AND credential_tag=?",
+                    (campaign, tag),
+                ).fetchone()
+                if row:
+                    if row[0] != 200 or row[1] != "authenticated":
+                        raise Failure(409, "credential_reconciliation_required")
+                    return {"status": 200, "result": "authenticated", "cached": True}
+        result = catalog(config)
+    except Blocked as exc:
+        raise Failure(409, exc.code) from None
+    except (sqlite3.Error, OSError):
+        raise Failure(503, "accounting_unavailable") from None
+    if result.get("result") != "authenticated" or result.get("status") != 200:
+        raise Failure(503, "credential_not_authenticated")
+    return {**result, "cached": False}
+
+
 def diagnostics(config: Config) -> dict[str, object]:
     """Local observation only. Never send the key, a fingerprint or raw output to a client."""
     opts = config.options
@@ -77,6 +119,8 @@ def diagnostics(config: Config) -> dict[str, object]:
         "account_scope": "unverified",
         "campaign": "unset",
         "engineering": "unavailable",
+        "guard_backend": opts.guard_backend,
+        "screen_limit": opts.scans,
     }
     if not opts.campaign:
         return state
@@ -101,6 +145,18 @@ def diagnostics(config: Config) -> dict[str, object]:
                     "invalid_request",
                 }:
                     state["credential"] = row[0]
+            if (
+                opts.guard_backend == "local"
+                and db.execute("SELECT 1 FROM sqlite_master WHERE name='local_screens'").fetchone()
+            ):
+                done, local_tokens, errors = db.execute(
+                    """SELECT coalesce(sum(completed),0),coalesce(sum(tokens),0),
+                count(*) FILTER(WHERE outcome in ('started','error')) FROM local_screens WHERE campaign=?""",
+                    params,
+                ).fetchone()
+                state.update(
+                    local_windows=done, local_classifier_tokens=local_tokens, local_errors=errors
+                )
             calls, units = db.execute(
                 "SELECT count(*),coalesce(sum(max(tokens,reserved_input+reserved_output)),0) FROM calls WHERE campaign=?",
                 params,
@@ -109,8 +165,10 @@ def diagnostics(config: Config) -> dict[str, object]:
             if opts.recovery_stop:
                 state["recovery_left"] = max(0, opts.recovery_stop - probes - calls)
             if (opts.protect_repair or opts.recovery_stop) and config.organization:
-                state["review_check"] = ledger.review_status(
-                    db, config.organization, opts.repair_campaign or opts.campaign
+                state["review_check"] = (
+                    ledger.review_status(db, config.organization, opts.repair_campaign)
+                    if opts.repair_campaign
+                    else ledger.engineering_review(db, config.organization)
                 )
             policy = db.execute(
                 "SELECT requests,tokens FROM campaign_policy WHERE campaign=?", params
@@ -154,6 +212,8 @@ def diagnostics(config: Config) -> dict[str, object]:
             now = time()
             balances = {}
             for model in MODELS:
+                if opts.guard_backend == "local" and model == GUARD:
+                    continue
                 _, rpd, _, tpd = opts.quota(model)
                 used, spent = db.execute(
                     """SELECT coalesce(sum(requests),0),coalesce(sum(tokens),0) FROM (
@@ -163,8 +223,14 @@ def diagnostics(config: Config) -> dict[str, object]:
                 ).fetchone()
                 balances[model] = dict(requests=max(0, rpd - used), units=max(0, tpd - spent))
             state["remaining"] = balances
-            ledger.inspect_campaign(db)
-            state["campaign"] = "headroom"
+            # A validated grant can change the usable balance without changing
+            # the persisted base policy. Show the same limits as the owner preview.
+            allowance = ledger.inspect_campaign(db)
+            state.update(
+                campaign="headroom",
+                requests_left=allowance["requests_left"],
+                reserved_units_left=allowance["reservation_left"],
+            )
         ledger.preflight(readonly=True)
         state["engineering"] = "capacity_available"
     except Blocked as exc:

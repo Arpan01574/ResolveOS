@@ -1,5 +1,7 @@
 # ResolveFlow architecture
 
+[Documentation](../README.md) · [Architecture](../README.md#architecture)
+
 An enrolled issue retains a responsible person and a durable next check across
 graph threads, API requests and engineering handoffs. This is part of the existing
 Python application. A native process runs the queue. No provider is required for

@@ -1,54 +1,51 @@
-# Evaluation materials
+# Reviewing ResolveOS
 
-Start with the [project overview](../../README.md), [local installation](INSTALLATION.md) and [five requested demonstrations](../FINAL_EVALUATION.md#five-mandatory-cases). This index describes the checked-out source. Earlier external bundles and screenshots represent the revisions at which they were produced.
+[Documentation](../README.md) · [Project overview](../../README.md)
+
+Start with the [workflow requirements](../product/REQUIREMENTS.md) and [measured results](../FINAL_EVALUATION.md). The videos use synthetic records and controlled decisions. Screen layouts and counters reflect the sessions shown.
 
 ## Recorded demonstrations
 
-| Download | Duration | What the recording shows |
-|---|---:|---|
-| [Report and assignment](../assets/demo/ResolveOS-intake.webm) | 0:44 | A requester submits the original ambiguous report. An administrator assigns the owner. Inference remains disabled. |
-| [Application tour](../assets/demo/ResolveOS-demo.webm) | 5:09 | Pending clarification, two controlled repair attempts, policy, product decisions, tracking and the inbox. The tour contains older evaluation counters. |
+Open [the player](../assets/demo/index.html) from the checkout or run `python app.py --videos`. All three captioned MP4s play locally. Each starts paused. Use the player controls for seeking and fullscreen, a chapter button to jump directly, or **Stop** to rewind. Starting one video pauses the others. A repository viewer may show source or a download link.
 
-Both recordings are silent 1440 × 900 WebM files from synthetic browser sessions. Download the raw files if the repository viewer cannot play them. [Stills](../assets/screenshots) are available for a low-bandwidth review.
+* [Product walkthrough · 1:05](../assets/demo/ResolveOS-demo.mp4) shows existing Studio records. The supplied edits and protected results come from the controlled Docker exercise. Opening a receipt does not rerun the evaluator.
+* [Intake and assignment · 0:55](../assets/demo/ResolveOS-intake.mp4) follows a fresh synthetic report in a separate preview instance. The requester, administrator and engineer use independent sign-ins. The title and issue number stay the same.
+* [Evidence, decisions and follow-up](../assets/demo/ResolveOS-advanced.mp4) follows several distinct issues in an isolated Studio copy. The answer and queue processing happened during capture. The earlier policy and delivery decisions came from controlled records.
 
 ## Video chapters
 
-The [intake clip](../assets/demo/ResolveOS-intake.webm) follows a new report. The [application tour](../assets/demo/ResolveOS-demo.webm) uses a separate issue with recorded decisions. The [evaluation](../FINAL_EVALUATION.md) explains what ran live and what used controlled inputs.
-
-| Playback | Intake and assignment |
+| Product walkthrough | What to inspect |
 |---|---|
-| 0:00–0:18 | A reporter describes a discrepancy. The conversation shows that model replies are paused. |
-| 0:18–0:34 | Refresh confirms persistence. An administrator assigns the issue and records a reason. |
-| 0:34–0:44 | The engineer opens the same issue and checks ownership. |
+| 0:00 | The [review queue](../assets/screenshots/overview.png) leads to the original report. |
+| 0:09 | The [engineering summary](../assets/screenshots/investigation.png) identifies the payment filter. |
+| 0:14 | The [first edit](../assets/screenshots/failed.png) misses pending and refunded payments. |
+| 0:23 | The [correction](../assets/screenshots/verified-diff.png) passes eight checks. Human review remains open. |
+| 0:34 | Search for the separate [productivity request](../assets/screenshots/prd.png). Compare reuse with an AI draft. |
+| 0:46 | Inspect the measurement plan, then [compare the two revisions](../assets/screenshots/revisions.png). |
+| 0:58 | Follow the approved revision to a [dependent ticket](../assets/screenshots/tracking.png). |
 
-| Playback | Application tour |
+| Intake and assignment | What to inspect |
 |---|---|
-| 0:00–0:36 | Overview, issue intake and a request for clarification |
-| 0:36–1:21 | Dashboard timeline, first candidate and failed checks |
-| 1:21–2:11 | Revised hypothesis, protected verification, diff and review |
-| 2:11–2:25 | Calling policy and expected behavior |
-| 2:25–3:26 | Productivity goals, requirements, success measures and version comparison |
-| 3:26–3:55 | Conflicting access requests and approvals |
-| 3:55–4:30 | Issue ownership, dependencies and delivery evidence |
-| 4:30–5:09 | Knowledge, operations and engineer notifications |
+| 0:00 | A requester enters a [title, period and two totals](../assets/screenshots/report.png). |
+| 0:21 | The conversation saves the report with inference paused. |
+| 0:25 | An administrator opens the same issue and selects the accountable engineer. |
+| 0:36 | The administrator [records the reason](../assets/screenshots/owner.png) and confirms enrollment. |
+| 0:49 | The engineer [reads the original report](../assets/screenshots/assigned.png) under the newly assigned account. |
 
-<details>
-<summary>SHA-256 of the original recordings</summary>
-
-```text
-9335797e018f3f6c15d3fe51f3291aba2b3506c56acef1afe7dcb2d3f7adcbf8  ResolveOS-intake.webm
-fcfb62733cf8a439858e08b32608d2e5964d6348e4dccb7dd3878517b269c091  ResolveOS-demo.webm
-```
-
-</details>
-
-## Review map
-
-| Deliverable | Starting point |
+| Evidence and follow-up | What to inspect |
 |---|---|
-| Working software | [ResolveOS](../../src/resolveos), [CollectCRM](../../sample_crm), [lockfile](../../uv.lock), [blank configuration names](../../.env.example) |
-| Design and research | [Architecture](../architecture/ARCHITECTURE.md), [research](../intelligence/RESEARCH.md), [walkthrough](TECHNICAL_WALKTHROUGH.md) |
-| Evaluation | [Results](../FINAL_EVALUATION.md), [execution receipts](../results), [operator harness](../../evaluation_fixtures/final), [traceability](../evaluation/TRACEABILITY.md) |
-| Trust and operations | [Sandbox](../security/SANDBOX.md), [security](../security/SECURITY.md), [limitations](../LIMITATIONS.md), [acceptance](../evaluation/ACCEPTANCE.md) |
+| Clarification | The saved answer survives a page reload with model replies paused. |
+| Policy | The recorded calling restriction has two citations and a handoff for review. |
+| Conflict | The two access scopes block approval. The reviewer previews a revision and cancels. |
+| Knowledge | Keyword search distinguishes an approved handbook entry from an unverified request for AI. |
+| Validation and requester | The staff check passed. The requester can still report a partial fix or an inability to verify. No response is submitted. |
+| Notifications | An engineer follows the reminder to the ticket blocked by its prerequisite. |
+| Operations | After a local tracking and reminder worker runs, the successful job count increases from 57 to 59. |
 
-Use `git log --oneline --graph` in a full authorized checkout to inspect development history. Treat earlier configuration history as sensitive. Review all refs and historical objects separately before distributing a repository or bundle. A clean working tree alone does not establish historical safety. Keep private environments, accounts, quota storage and operational artifacts out of submission packages.
+For role permissions and mobile review, follow the [browser guide](BROWSER_GUIDE.md#explore-existing-decisions-without-changing-them) or open the [screenshot tour](../../README.md#product-tour).
+
+## Explore the implementation
+
+* Follow the [technical walkthrough](TECHNICAL_WALKTHROUGH.md) from an issue to its decision record.
+* [Run the software checks](INSTALLATION.md#verification) and inspect the [protected evaluator](../../evaluation_fixtures/crm).
+* Compare the [aggregate measurements](../results/summary.json) with the [limitations](../LIMITATIONS.md) before drawing conclusions about live automation.

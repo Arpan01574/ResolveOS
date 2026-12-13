@@ -40,6 +40,10 @@ def remote(tmp_path, monkeypatch):
         retries=2,
     )
     target = cfg.target(cfg.organization, ws.issue_id, uuid4())
+    return transport(cfg, ws, target, name)
+
+
+def transport(cfg, ws, target, name):
     branch = target["branch"]
     state = dict(writes=[], ref=False, pull=False, lost=False)
     slug = "owner/example"

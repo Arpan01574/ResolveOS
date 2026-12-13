@@ -37,8 +37,12 @@ class Settings(BaseSettings):
     remote: bool = False
     resume: bool = False
     investigation_issue: UUID | None = None
+    continuation_run: UUID | None = None
+    unsent_action: UUID | None = None
     recovery_run: UUID | None = None
     recheck_run: UUID | None = None
+    daily_retry_run: UUID | None = None
+    transport_retry_run: UUID | None = None
     repair_profile: Literal["collection_dashboard", "date_boundary"] | None = None
     campaign: Key | None = None
 
@@ -49,6 +53,7 @@ class Settings(BaseSettings):
             or self.ceiling < self.backoff
             or not self.enabled
             or (self.resume and not self.campaign)
+            or (self.unsent_action and (not self.continuation_run or not self.resume))
         ):
             raise ValueError("invalid worker policy")
         return self
@@ -148,6 +153,12 @@ class Verify(Reason):
     measures: dict[Key, Measurement] = Field(default_factory=dict, max_length=10)
 
 
+class InspectDelivery(Reason):
+    action: Literal["validate_delivery"]
+    binding: Hash
+    outcome: Literal["PASSED", "FAILED"]
+
+
 class Feedback(Reason):
     action: Literal["respond"]
     binding: Hash
@@ -160,6 +171,12 @@ class Feedback(Reason):
 class JobControl(Reason):
     action: Literal["cancel_job", "recover", "dispatch", "watch"]
     ref: UUID
+
+
+class UseHistory(Reason):
+    action: Literal["use_history", "withdraw_history"]
+    document: UUID
+    source: UUID
 
 
 class Promote(Reason):
@@ -177,8 +194,10 @@ Command = Annotated[
     | Attest
     | Receipt
     | Verify
+    | InspectDelivery
     | Feedback
     | JobControl
+    | UseHistory
     | Promote,
     Field(discriminator="action"),
 ]
@@ -197,6 +216,7 @@ class Inspect(Data):
         "links",
         "remote",
         "lessons",
+        "history_sources",
         "dead",
     ] = "progress"
     offset: int = Field(0, ge=0, le=100000)

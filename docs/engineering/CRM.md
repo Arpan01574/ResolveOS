@@ -1,5 +1,7 @@
 # CollectCRM operator guide
 
+[Documentation](../README.md) · [Development](DEVELOPMENT.md)
+
 CollectCRM is a separate FastAPI application for fictional collections operations.
 Nothing leaves the simulator to contact a customer, dial a phone or move money.
 Run commands at the repository root using the same Python 3.12 lockfile as ResolveOS.

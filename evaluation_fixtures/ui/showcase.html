@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ResolveOS · Studio tour</title>
+  <style>
+    * {box-sizing:border-box}
+    body {margin:0;background:#f6f7fc;color:#121b36;font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+    main {max-width:1140px;margin:auto;padding:clamp(18px,4vw,48px) 24px}
+    header,footer {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    header {font-weight:700;font-size:21px;letter-spacing:-.7px}
+    header b {font-weight:600;color:#4945cc;font-size:12px;letter-spacing:.5px;background:#e9e9ff;padding:6px 11px;border-radius:8px}
+    header div {display:flex;align-items:center;gap:10px}
+    svg {width:36px;height:36px}
+    h1 {font-size:clamp(28px,4vw,42px);letter-spacing:-1.6px;line-height:1.15;margin:32px 0 8px}
+    p,footer,small {color:#52617e}
+    p {margin:0 0 24px}
+    nav {display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    a {position:relative;display:flex;flex-direction:column;background:white;color:inherit;text-decoration:none;border:1px solid #dfe3ef;border-radius:14px;padding:18px 20px}
+    a:hover,a:focus-visible {border-color:#5046df;box-shadow:0 5px 16px #332d9410}
+    a:focus-visible {outline:2px solid #5046df;outline-offset:2px}
+    a:after {content:"↗";position:absolute;top:12px;right:18px;color:#5750da;font-size:19px}
+    span {color:#4945cc;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+    strong {font-size:18px;letter-spacing:-.35px;margin:9px 0 5px}
+    small {font-size:14px}
+    footer {font-size:13px;margin-top:22px;border-top:1px solid #dfe3ef;padding-top:16px}
+    @media(max-width:880px){nav{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:550px){nav{grid-template-columns:1fr}main{padding:20px 16px}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><svg viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#5146df"/>
+        <path d="M8 26V12l10-5 10 5v7l-10 5v5m0-5-5-3v-6l10-5m-5 14 10 5" fill="none" stroke="white" stroke-linejoin="round" stroke-width="2.5"/>
+      </svg>ResolveOS</div>
+      <b>SYNTHETIC STUDIO</b>
+    </header>
+    <h1>From a reported issue to engineering work</h1>
+    <p>Open a chapter in a new tab. Return here for the next step. The engineering examples use supplied edits and recorded Docker results.</p>
+    <nav aria-label="Studio chapters"><!-- routes --></nav>
+    <footer>
+      <div>Live inference and publication are off. Changes you submit stay in Studio.</div>
+      <div>Close this Chrome window to end the tour.</div>
+    </footer>
+  </main>
+</body>
+</html>

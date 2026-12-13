@@ -51,7 +51,7 @@ class Runtime(Executor):
         super().__init__(store)
         self.config = config
         self.provider = provider or (
-            MultiModel(config, store.organization_id, self.authorize_dispatch)
+            MultiModel(config, store.organization_id, self.authorize_dispatch, store=store)
             if config.provider == "groq_free"
             else OpenAI(config)
         )
@@ -63,10 +63,15 @@ class Runtime(Executor):
         if self.config.provider == "groq_free":
             self.config.require_groq(self.store.organization_id)
             if (
-                not isinstance(self.provider, MultiModel)
+                type(self.provider) is not MultiModel
+                or self.provider.config is not self.config
                 or self.provider.authorize != self.authorize_dispatch
             ):
                 raise Failure(403, "provider_mismatch")
+        elif self.config.provider == "openai" and (
+            type(self.provider) is not OpenAI or self.provider.config is not self.config
+        ):
+            raise Failure(403, "provider_mismatch")
         elif self.config.model == PROFILE:
             raise Failure(403, "provider_mismatch")
         if isinstance(self.provider, OpenAI):
@@ -76,6 +81,53 @@ class Runtime(Executor):
         """Recheck access and cancellation between scans, retries and reviews."""
         async with self.store.transaction("authorize_dispatch") as u:
             run = await get_run(u, rid)
+            if scope := self.config.options.amendment:
+                from resolveos.flow.core import required
+
+                if (
+                    scope.organization != u.org
+                    or scope.issue != u.issue
+                    or scope.owner != u.actor
+                    or run.actor_id != u.actor
+                    or (await required(u)).owner != u.actor
+                    or "product" not in run.capabilities
+                    or "repair" in run.capabilities
+                ):
+                    raise Failure(403, "amendment_scope_changed")
+            if self.config.options.decision_scope or self.config.options.repair_link:
+                window = self.config.options.decision_scope or self.config.options.repair_link
+                assert window is not None
+                from resolveos.flow.contracts import Settings
+                from resolveos.flow.core import required
+
+                from .intake import permitted, stamp
+
+                permitted(self.config, Settings(), u.org, u.issue)
+                link = await stamp(u, rid)
+                current = await required(u)
+                if (
+                    not link
+                    or link.cycle != current.cycle
+                    or current.owner != u.actor
+                    or (
+                        self.config.options.decision_scope and not link.detail.get("decision_retry")
+                    )
+                    or (
+                        self.config.options.repair_link
+                        and (
+                            link.detail.get("stage") != "engineering"
+                            or "repair" not in run.capabilities
+                        )
+                    )
+                    or link.detail.get("campaign") != self.config.options.campaign
+                    or link.detail.get("retry_of")
+                    != str(
+                        self.config.options.repair_link.predecessor
+                        if self.config.options.repair_link
+                        else window.interrupted
+                    )
+                ):
+                    raise Failure(403, "decision_authorization")
             if "repair" in run.capabilities:
                 from resolveos.engineering.registry import approved, investigation
 
@@ -112,6 +164,10 @@ class Runtime(Executor):
         dispatch: IntakePlan | None = None,
     ) -> UUID:
         self.configured()
+        if self.config.options.amendment and (
+            not product or engineering or self.config.provider != "groq_free"
+        ):
+            raise Failure(403, "product_run_required")
         if (
             (engineering or product)
             and self.config.provider == "groq_free"
@@ -126,6 +182,18 @@ class Runtime(Executor):
             raise Failure(
                 403, "unsupported_product_profile" if product else "unsupported_repair_profile"
             )
+        if (linked := self.config.options.repair_link) and (
+            not dispatch
+            or dispatch.retry_of != linked.predecessor
+            or not engineering
+            or product
+            or self.config.provider != "groq_free"
+        ):
+            raise Failure(403, "repair_link_required")
+        if self.config.options.decision_scope and (
+            not dispatch or not dispatch.decision_retry or product or engineering
+        ):
+            raise Failure(403, "decision_authorization")
         if self.config.provider == "groq_free" and limits:
             cap = self.config.limits()
             limits = limits.model_copy(
@@ -145,10 +213,14 @@ class Runtime(Executor):
             if limits and (limits.calls < 10 or limits.tools < 8):
                 raise Failure(429, "repair_budget")
             await self.repair_capacity()
+        from resolveos.flow.contracts import Settings
+        from resolveos.ops.generation import generation
+
         return await self.create(
             self.config.model,
             limits or self.config.limits(),
             delegated,
+            generation=generation(self.config, Settings()) if dispatch else None,
             engineering=engineering,
             product=product,
             dispatch=dispatch,
@@ -165,7 +237,7 @@ class Runtime(Executor):
                 pending=str(p.id) if p else "",
             )
 
-    async def prepare(self, rid: UUID) -> None:
+    async def prepare(self, rid: UUID) -> int | None:
         async with self.store.transaction("graph_resume", write=True) as u:
             from resolveos.flow.core import STOP
 
@@ -189,7 +261,8 @@ class Runtime(Executor):
                 if not self.config.options.campaign:
                     raise Failure(403, "campaign_required")
                 await self.repair_capacity(rid)
-            index = "memory" in r.capabilities
+            wait = r.conclusion.get("capacity_wait")
+            index = "memory" in r.capabilities and not wait
             await event(u, r, "RUN_RESUMED")
         if index:
             report = await MemoryManager(self.store).index()
@@ -197,13 +270,21 @@ class Runtime(Executor):
                 r = await get_run(u, rid)
                 if r.status in ACTIVE:
                     await event(u, r, "INDEX_BATCH", **report.model_dump())
+        return int(wait["step"]) if wait else None
+
+    async def save_cursor(self, rid: UUID, checkpoint: str) -> None:
+        async with self.store.transaction("save_cursor", write=True) as u:
+            r = await get_run(u, rid)
+            if not r.checkpoint or r.checkpoint < checkpoint:
+                r.checkpoint = checkpoint
 
     def drive(self, rid: UUID, thread: UUID, loop: asyncio.AbstractEventLoop) -> str:
         def sync[T](coro: Coroutine[Any, Any, T]) -> T:
             return asyncio.run_coroutine_threadsafe(coro, loop).result()
 
         def decide(state: Cursor) -> dict[str, str]:
-            sync(self.decide(rid, state["step"]))
+            if sync(self.decide(rid, state["step"])):
+                raise Failure(409, "capacity_wait")
             return {"route": "execute"}
 
         def execute(state: Cursor) -> Cursor:
@@ -250,9 +331,16 @@ class Runtime(Executor):
             ).fetchone()
             if not row or not row["locked"]:
                 raise Failure(409, "worker_busy")
-            sync(self.prepare(rid))
+            waiting_step = sync(self.prepare(rid))
             app = graph.compile(checkpointer=PostgresSaver(conn))
             snapshot = app.get_state(config)
+            if waiting_step is not None and (
+                snapshot.next != ("decide",)
+                or snapshot.interrupts
+                or snapshot.values.get("step") != waiting_step
+            ):
+                # A missing or unrelated graph checkpoint cannot restart an investigation.
+                raise Failure(409, "stale_capacity_checkpoint")
             initial: Any = None
             if snapshot.interrupts:
                 initial = Command(resume=True)
@@ -260,12 +348,23 @@ class Runtime(Executor):
                 initial = Cursor(step=1, route="next", pending="")
             elif not snapshot.next:
                 raise Failure(409, "checkpoint_terminal")
-            app.invoke(initial, config, durability="sync")
-            snapshot = app.get_state(config)
-            # Recovery if an answer committed before the interrupt checkpoint.
-            if snapshot.interrupts and sync(self.state(rid, 0))["route"] == "next":
-                app.invoke(Command(resume=True), config, durability="sync")
+            try:
+                app.invoke(initial, config, durability="sync")
                 snapshot = app.get_state(config)
+                # Recovery if an answer committed before the interrupt checkpoint.
+                if snapshot.interrupts and sync(self.state(rid, 0))["route"] == "next":
+                    app.invoke(Command(resume=True), config, durability="sync")
+                    snapshot = app.get_state(config)
+            except Failure as exc:
+                if exc.code == "capacity_wait":
+                    # LangGraph has committed the cursor even though invoke raised.
+                    # Keep the original wait and charge journal intact.
+                    snapshot = app.get_state(config)
+                    if snapshot.next == ("decide",) and snapshot.config:
+                        cursor = snapshot.config.get("configurable", {}).get("checkpoint_id")
+                        if cursor:
+                            sync(self.save_cursor(rid, str(cursor)))
+                raise
             return str(snapshot.config.get("configurable", {}).get("checkpoint_id", ""))
 
     async def resume(self, rid: UUID) -> Payload:
@@ -280,8 +379,5 @@ class Runtime(Executor):
             )
         except psycopg.Error:
             raise Failure(503, "checkpoint_unavailable") from None
-        async with self.store.transaction("save_cursor", write=True) as u:
-            r = await get_run(u, rid)
-            if not r.checkpoint or r.checkpoint < checkpoint:
-                r.checkpoint = checkpoint
+        await self.save_cursor(rid, checkpoint)
         return await self.inspect(rid)

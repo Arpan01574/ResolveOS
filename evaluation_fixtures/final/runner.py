@@ -1,6 +1,7 @@
 """One local operator entry point. Subprocesses isolate the existing fixture runners."""
 
 import argparse
+import asyncio
 import hashlib
 import json
 import os
@@ -11,6 +12,7 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from time import monotonic
+from uuid import UUID
 
 from .contracts import CASES, SUITES, Status, grade
 
@@ -150,7 +152,11 @@ def execute(name, command):
 
 
 def live(args):
-    """Only the first, expressly approved dashboard run can dispatch via this wrapper."""
+    """Use a bound application case for owner dispatch or live receipt import."""
+    if getattr(args, "scope", None):
+        from .scoped import operate
+
+        return asyncio.run(operate(args))
     if not args.authorize_free_dashboard:
         return dict(
             suite=args.scenario,
@@ -219,6 +225,13 @@ def main():
     parser.add_argument("mode", choices=SUITES)
     parser.add_argument("--scenario", choices=CASES)
     parser.add_argument("--suite")
+    parser.add_argument(
+        "--scope", type=Path, help="Private per-case authorization under .resolve_cache"
+    )
+    op = parser.add_mutually_exclusive_group()
+    op.add_argument("--receipt-run", type=UUID)
+    op.add_argument("--confirm-binding")
+    parser.add_argument("--approve-case", type=UUID)
     parser.add_argument("--authorize-free-dashboard", action="store_true")
     parser.add_argument("--confirm-free-plan", action="store_true")
     parser.add_argument("--confirm-synthetic-scope", action="store_true")
@@ -230,6 +243,10 @@ def main():
     args = parser.parse_args()
     if not __debug__ or Path.cwd().resolve() != ROOT:
         parser.error("Use the checkout root with assertions enabled")
+    if args.scope and (args.mode != "live" or not args.scenario or args.authorize_free_dashboard):
+        parser.error("Use live with a single explicitly scoped case")
+    if (args.approve_case or args.receipt_run or args.confirm_binding) and not args.scope:
+        parser.error("Missing operator scope")
     if args.authorize_free_dashboard and (args.mode != "live" or args.scenario != "S1"):
         parser.error("Live authorization requires live mode and explicit S1")
     try:
@@ -262,6 +279,11 @@ def main():
                     )
         for name, command in suites.items():
             rows.append(execute(name, command))
+        if args.scope:
+            metadata.update(
+                provider_requests=sum(r.get("requests", 0) for r in rows),
+                model=rows[0].get("models"),
+            )
         json.dump(dict(**metadata, results=rows), f, indent=2)
         f.write("\n")
     counts = {s.value: sum(r["status"] == s for r in rows) for s in Status}

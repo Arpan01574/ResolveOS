@@ -1,5 +1,11 @@
 # Install and run ResolveOS
 
+[Documentation](../README.md) · [Project overview](../../README.md)
+
+**Ordinary startup.** Leave inference, metered resume and publication disabled. Use a Git clone for revision-aware execution. Extracted source without Git metadata reports `unversioned`.
+
+In Operations, check schema `0007`, the provider and the policy suffix on the active worker. A demo should show `provider_disabled` on dispatch and an available tracking worker. See [worker operations](../operations/WORKER_OPERATIONS.md) if the API and worker disagree.
+
 Use a private Windows workstation with PowerShell, Git, Python 3.12, uv, Docker Desktop with Linux containers and Chrome. Verified here with Python 3.12.13, uv 0.10.12, Linux engine 29.10.1 and Chrome 158.0.8127.109. Linux users can run the same Python modules via `.venv/bin/python` and Compose with a local Linux daemon. This pass did not cover a Linux desktop. Allow public package, image and pinned embedding downloads. No provider or GitHub credential is needed.
 
 ## Clean installation
@@ -13,7 +19,7 @@ Set-Location ResolveOS-demo
 git status -sb
 docker info --format '{{.OSType}}'
 docker compose version
-uv sync --locked --all-groups --python 3.12
+uv sync --locked --group semantic --group ui --group browser --python 3.12
 uv lock --check
 $py = '.\.venv\Scripts\python.exe'
 & $py scripts/dev_env.py
@@ -42,7 +48,42 @@ docker @crm up -d --wait crm
 
 The expected schema is 0007 with pgvector 0.8.7. Seed only a new CRM. The operator prepares a second randomly named ResolveOS database with generated accounts, controlled decisions, real synthetic CRM observations and protected Linux execution. Expect several minutes. A fresh seed includes two additional lesson histories after the original eight issues. The tour shows an earlier eight-issue seed. Never use an evaluator directory as a memory source.
 
-### Start three terminals in the same checkout
+## Present the existing Studio
+
+For the [three local videos](EVALUATION_GUIDE.md), use `python app.py --videos` or open `docs/assets/demo/index.html` directly. Playback needs neither Docker nor a login.
+
+After the one-time setup, start Docker Desktop. Open [app.py](../../app.py) in VS Code and click **Run Python File**, or run `python app.py` from the repository root. The launcher uses the project's virtual environment, starts a private local API and UI, and signs in to the dashboard in Chrome with the saved synthetic admin account.
+
+Use `python app.py --role requester` to show customer intake. The other profiles are `admin`, `engineer`, `stakeholder` and `peer`. For the empty sign-in form use `python app.py --login`. See the [role and login guide](BROWSER_GUIDE.md#sign-in-as-the-right-person) for the generated credentials and expected access.
+
+Studio uses the existing database. You can leave another Studio session open. The launcher leaves existing workers alone and keeps live inference and publication disabled. Use the [three-terminal setup](#start-three-terminals-in-the-same-checkout) to start a separate tracking worker.
+
+For the guided tour, run `python app.py --tour` or double-click [Show-ResolveOS.cmd](../../scripts/Show-ResolveOS.cmd) on Windows.
+
+Keep the console open. Each chapter opens in a new tab. Close that tab to return to the guide.
+
+| Show | What to explain |
+|---|---|
+| Workspace and intake | Start with the decision queue. Open a blank issue to show what a requester can report. |
+| Collection discrepancy | Read the complaint. Compare the failed candidate with the supplied correction and inspect the protected Docker results. These are recorded controlled attempts. |
+| Product requirements | Compare the productivity revisions. Open the download-access case to see both stakeholder positions. |
+| Ownership and evidence | Follow the requirement to the dependent tickets. Open ResolveBench to explain the limits of the recorded results. |
+
+The guide submits no edits or decisions. The underlying application is interactive. Changes you choose to submit persist in Studio. Keep the account file off screen. Close the private Chrome window to stop the temporary servers. Reopen the launcher if the session expires.
+
+Use the applicable headless Chrome check from the repository root. The final command checks for the player and all three media files without launching Chrome.
+
+```powershell
+python app.py --check
+python app.py --tour --check
+python app.py --login --check
+python app.py --role engineer --check
+python app.py --videos --check
+```
+
+If the Studio database is stopped, the launcher can start one matching PostgreSQL container from this checkout. If the container is missing or ambiguous, start the original database using its existing Compose project. Never reseed an existing Studio to fix a startup error.
+
+## Start three terminals in the same checkout
 
 Run one command per terminal. The API uses the restricted role. The worker can track and remind. The UI uses the API and clearly labels this profile.
 
@@ -59,7 +100,7 @@ Invoke-RestMethod http://127.0.0.1:8000/health/live
 Invoke-RestMethod http://127.0.0.1:8000/health/ready
 Invoke-RestMethod http://127.0.0.1:8100/health/ready
 (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8080/login).StatusCode
-(Get-Content -Raw .local-tools\ui\studio\accounts.json | ConvertFrom-Json).admin
+Test-Path -LiteralPath .local-tools\ui\studio\accounts.json
 ```
 
 Only view the last line privately. Substitute `owner`, `engineer` or `stake` for another synthetic role. To create your own team on the separate main database, use the secure prompt below. Run the normal API from [the deployment guide](DEMO_RUNBOOK.md) instead of the demo API. Keep the team out of fixture workflows.
@@ -70,7 +111,7 @@ docker compose -p ros-demo run --rm migrate resolveos bootstrap --name "Review T
 
 ### Running alongside an existing studio
 
-A prior clean-clone verification used alternate ports in the new checkout, independent volumes and freshly generated passwords. Set these variables **before Compose and in each new preview terminal**. Use `ros-accepted` and `crm-closure` in place of the two project names above. Reuse only trusted images built from unchanged inputs. Leave the original studio running. Use `preview` in place of `studio` for all operator commands, and this UI launch command.
+To run a second checkout alongside an existing studio, use alternate ports, independent volumes and fresh local credentials. Set these variables **before Compose and in each new preview terminal**. Use `ros-accepted` and `crm-closure` in place of the two project names above. Reuse only trusted images built from unchanged inputs. Leave the original studio running. Use `preview` in place of `studio` for all operator commands, and this UI launch command.
 
 ```powershell
 $env:RESOLVEOS_DEMO_DB_PORT='56432'
@@ -105,7 +146,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -m evaluation_fixtures.final.runner browser --suite exercise --output "$run/exercise.json"
 ```
 
-Select a profile with `contracts --scenario S3` or `protected --scenario S5`. A selected case runs its backing suites including controls. Reports are exclusive-create. Use a fresh output filename each time. A blocked or incomplete check returns nonzero. For the historical campaign and future approval gate see [the acceptance register](../evaluation/ACCEPTANCE.md). Never start a live run in a fresh clone with an empty ledger.
+Select a profile with `contracts --scenario S3` or `protected --scenario S5`. A selected case runs its backing suites including controls. Reports are exclusive-create. Use a fresh output filename each time. A blocked or incomplete check returns nonzero. See [recorded outcomes](../FINAL_EVALUATION.md) for comparison. Never start a live run in a fresh clone with an empty ledger.
 
 ## Stop and recover
 
@@ -128,7 +169,7 @@ Leave the named volumes and ignored account directory intact. On restart start t
 
 The synthetic preview and studio cannot dispatch. In a **normal native** instance use the restricted database URL, `uv run --locked --all-groups resolveos serve`, `uv run --locked --all-groups python -m resolveos.flow --org $org --serve` and `uv run --locked --all-groups python -m resolveos.ui` in separate terminals. Use the settings from [the API guide](DEMO_RUNBOOK.md). Start without inference. Set `RESOLVEOS_FLOW_AUTO_ORG` to the authorized synthetic organization before API startup for automatic tracking. A reporter creates an issue in ordinary language. A team administrator assigns an owner. No one must supply a diagnosis.
 
-Only after separate provider approval, renewed verified capacity, approved synthetic scope, replacement credential in the ignored environment, offline preflight and an operator-selected issue, use the [provider instructions](../intelligence/LLM_CONFIGURATION.md). Never initialize accounting in the clone. Use the original trusted checkout with the existing absolute ledger. Set the same options in the native API and worker. Use a confirmed Free plan, provider groq_free, model groq-multi-v1, live evaluation enabled, synthetic only, organization and CRM organization bound to that tenant. Supply explicitly approved campaign ceilings and original absolute ledger in RESOLVEOS_LLM_OPTIONS. No key belongs in that JSON. Never reuse an exhausted campaign. Run this offline check with the newly authorized limits from the trusted checkout. Stop if any prerequisite fails.
+Only after separate provider approval, renewed verified capacity, approved synthetic scope, authorized Free credential in the ignored environment, offline preflight and an operator-selected issue, use the [provider instructions](../intelligence/LLM_CONFIGURATION.md). Never initialize accounting in the clone. Use the original trusted checkout with the existing absolute ledger. Set the same options in the native API and worker. Use a confirmed Free plan, provider groq_free, model groq-multi-v1, live evaluation enabled, synthetic only, organization and CRM organization bound to that tenant. Supply explicitly approved campaign ceilings and original absolute ledger in RESOLVEOS_LLM_OPTIONS. No key belongs in that JSON. Never reuse an exhausted campaign. Run this offline check with the newly authorized limits from the trusted checkout. Stop if any prerequisite fails.
 
 ```powershell
 uv run --locked --group semantic python -m evaluation_fixtures.agent.live --preflight --campaign $campaign --calls $calls --tokens $tokens
@@ -138,7 +179,7 @@ uv run --locked --group semantic python -m evaluation_fixtures.agent.live --pref
 * The assigned staff owner opens the conversation and confirms **Start investigation**. An HTTP 202 indicates a durable job. Read the timeline and Operations for actual progress. For a private question the owner inspects the wording and chooses **Share question with reporter**. The reporter can save one bound answer. When authorized, the worker resumes the existing thread. The agent cannot approve its own consequential actions.
 * When a current evidence-backed classification agrees with a completed handoff, the assigned owner can confirm the proposed product or engineering continuation. Check remaining capacity and specific authority **before** confirmation. A second segment is a separate run on that issue and can need separate approved budget. Operational outcomes remain available to the owner. Changes of context require fresh assessment. No automatic PR, publication or merge follows.
 * In Product, review current evidence, version, criteria, dependencies and metrics. Resolve conflicts with the designated authority. Require a current human decision before validating and releasing a plan. `--cases productivity` in the live driver now runs full product discovery separately and stops at any necessary human gate. Its disposable graph cannot supply durable human approval. Use the persistent application for follow-through.
-* For engineering, inspect the candidate and protected receipts under **Engineering → Review & publication**. An independent staff reviewer must approve the exact live candidate. Only a trusted operator may create a REPAIR validation target bound to the approved verification using [the flow commands](../operations/WORKER_OPERATIONS.md). For a separately authorized, one-shot synthetic deployment run the following from a restricted native operator terminal. Supply the authorized IDs and full verified digest. This is outside routine browser operation.
+* For engineering, inspect the candidate and protected receipts under **Engineering → Review & publication**. An independent staff reviewer must approve the exact live candidate. The responsible staff member can use **Ownership → Bind delivery target** to link the approved verification. The trusted operator still runs [isolated execution](../engineering/REPAIR_WORKFLOW.md) outside the browser. For a separately authorized, one-shot synthetic deployment run the following from a restricted native operator terminal. Supply the authorized IDs and full verified digest. This is outside routine browser operation.
 
 ```powershell
 & $py -m resolveos.flow --org $org --issue $issue --actor $operator --isolated $candidate

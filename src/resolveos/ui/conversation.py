@@ -281,9 +281,9 @@ async def conversation(api: API, issue: Data, poll: Poll, demo: bool) -> None:
                         root + "/agent/runs/dispatch",
                         title,
                         (
-                            "Review the prior escalation and authorize rechecking the same read-only observations. A linked run uses the new Free campaign. No approval or publication is included."
-                            if d["stage"] == "recovery"
-                            else "Queue this issue for the authorized worker. Model calls consume the configured Free campaign budget. No publication or deployment is included."
+                            f"{d['purpose']}. Free campaign {d['campaign']} has {d['requests_left']} of {d['request_limit']} requests "
+                            f"and {d['reservation_left']} of {d['reservation_limit']} reservation units remaining. "
+                            f"Confirmation {d['binding'][:12]}. No publication, approval or deployment is included."
                         ),
                         {"binding": d["binding"]},
                         False,
@@ -297,7 +297,7 @@ async def conversation(api: API, issue: Data, poll: Poll, demo: bool) -> None:
                 label(
                     "Live inference unavailable"
                     if d["reason"] == "provider_disabled" or demo
-                    else "Investigation access",
+                    else "Dispatch unavailable · " + str(d["reason"]).replace("_", " "),
                     "warn strong",
                 )
                 label(
@@ -308,9 +308,32 @@ async def conversation(api: API, issue: Data, poll: Poll, demo: bool) -> None:
                 )
             if run.get("progress"):
                 p = run["progress"]
-                calls = quantity(p["last_step"], "call")
-                uses = quantity(p["tools"], "tool use")
-                label(f"{calls} · {uses}", "strong")
+                calls = quantity(p.get("calls", p["last_step"]), "model call")
+                if "completed_steps" in p:
+                    saved = quantity(p["completed_steps"], "saved step")
+                    uses = quantity(p["successful_tools"], "successful tool use")
+                    label(f"{saved} · {uses} · {calls}", "strong")
+                    if p.get("reused_proposals"):
+                        label(quantity(p["reused_proposals"], "reused model proposal"), "dim")
+                    if last := p.get("last_success"):
+                        label(
+                            f"Step {last['step']} saved · {human(last['tool'] or last['kind'])}",
+                            "dim",
+                        )
+                    if p.get("failed_steps"):
+                        label(quantity(p["failed_steps"], "unsuccessful step"), "muted")
+                    if wait := p.get("waiting"):
+                        label(
+                            f"Step {wait['step']} paused · {human(wait['reason'])}", "warn strong"
+                        )
+                        if check := wait.get("next_check"):
+                            label(f"Next capacity check · {stamp(check)}", "dim")
+                        elif wait.get("state") == "RUNNING":
+                            label("Checking capacity", "dim")
+                        else:
+                            label("No automatic retry scheduled", "dim")
+                else:
+                    label(f"{calls} · {quantity(p['tools'], 'tool use')}", "strong")
                 fold("Current plan", run.get("plan"))
                 link("Execution timeline", url(api, "timeline", rid), "history")
             if issue["repair"]:

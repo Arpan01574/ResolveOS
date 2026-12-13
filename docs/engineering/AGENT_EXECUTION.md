@@ -1,5 +1,9 @@
 # Operating ResolveCore
 
+[Documentation](../README.md) · [Development](DEVELOPMENT.md)
+
+**Decision boundaries.** A scoped read can request evidence without deciding the issue. Each classification has one claim. Opposing roles for the same citation stop before metered review, with at most one authorized correction on the same run. Scoped independent review requires an explicit boolean for every cited observation. Any negative, unknown or missing key blocks commitment. Safety, owner, version and specialist checks still apply. [Decision and handoff](../FINAL_EVALUATION.md#accepted-dashboard-decision)
+
 For product discovery use the [PRD workflow](../product/PRD_WORKFLOW.md). Product
 responses from a separate reviewer return RECORDED. Enrolled issues can queue a bound
 resume for the original owner. See [worker policy](../operations/WORKER_OPERATIONS.md).

@@ -40,7 +40,10 @@ async def perform(c: Scope, name: str, args: BaseModel) -> Details:
     if not a or r.status != "RUNNING" or tool(a) != name:
         raise Failure(403, "inactive")
     d = Decision.model_validate(a.decision)
-    refs = references(d.evidence, rows)
+    from resolveos.agent.source_evidence import linked_sources
+
+    evidence_rows = rows + await linked_sources(u, r, i.baseline)
+    refs = references(d.evidence, evidence_rows)
     if name == "overview":
         return overview(files)
     if isinstance(args, Locate):
@@ -56,12 +59,15 @@ async def perform(c: Scope, name: str, args: BaseModel) -> Details:
     if isinstance(args, Inspect):
         return inspect(files, args)
     if isinstance(args, Hypothesis):
-        references(args.contrary, rows)
+        references(args.contrary, evidence_rows)
         source = inspect(files, Inspect(symbol=args.symbol))
         if not source["start"] <= args.line <= source["end"] or not any(
             tool(x) == "inspect_symbol"
             and x.observation.get("data", {}).get("symbol") == args.symbol
             and not x.observation.get("truncated")
+            and (observed := x.observation["data"])["first"]
+            <= args.line
+            < observed["first"] + len(observed["source"].splitlines())
             for x in refs
         ):
             raise Failure(422, "inspect_and_cite_symbol")

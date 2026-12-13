@@ -1,10 +1,10 @@
 # ResolveProduct evaluation
 
+[Documentation](../README.md) · [Evaluation](../README.md#evaluation) · [Results](../FINAL_EVALUATION.md)
+
 **24 of 24 deterministic product scenarios passed.** They exercise real services
 on disposable PostgreSQL. Decisions came from a script, and approvals from
-authenticated synthetic actors. Live product reasoning, genuine stakeholder
-acceptance and post-delivery outcomes remain unmeasured. See the
-[operator workflow](../product/PRD_WORKFLOW.md) to reproduce the run.
+authenticated synthetic actors. See the [PRD workflow](../product/PRD_WORKFLOW.md) to reproduce the checks. The separate [live investigation](../FINAL_EVALUATION.md#product-and-ownership) retrieved operational data but ended without an approved document.
 
 ## Method
 
@@ -98,14 +98,3 @@ The proposed five percent target is a fixture assumption for the pilot.
   general detection accuracy, unnecessary-question rates, ROI, time saved and
   independent product reasoning have no live estimate. Source IDs and repository
   metadata by themselves cannot validate a recommendation or engineering effort.
-
-## Failures found while implementing
-
-The conflict query initially returned rows instead of UUIDs. Numeric HTTP query
-parameters initially failed strict parsing. An issue-private knowledge document
-was still searchable by the reporter. The corrections select scoped IDs, parse
-bounded query numbers and restrict reviewed PRD archives before ranking and on
-original lookup. The regression allowlist now checks all six new OpenAPI paths
-and bearer requirements. The first example measured all activity. It now uses the
-specific preparation field. Controlled failures also covered database writes
-and checkpoint replay. See [progress](../README.md#project-status) for regression counts.

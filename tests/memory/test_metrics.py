@@ -13,7 +13,10 @@ def test_denominators():
 
 
 @pytest.mark.integration
-def test_offline_report():
+def test_offline_report(tmp_path, monkeypatch):
+    # The metrics fixture owns its execution record, even on a workstation with
+    # private historical runs under a different OS identity.
+    monkeypatch.setenv("RESOLVEOS_ARTIFACTS", str(tmp_path / "artifacts"))
     report = run(False)
     assert report["questions"] == len(CASES) == 20
     assert report["G"]["disclosures"] == 0

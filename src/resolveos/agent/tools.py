@@ -6,11 +6,11 @@ import os
 import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from typing import Any, Literal
+from typing import Any, Literal, Self
 from uuid import UUID, uuid4
 
 import httpx
-from pydantic import AwareDatetime, BaseModel, Field, ValidationError
+from pydantic import AwareDatetime, BaseModel, Field, ValidationError, model_validator
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -56,6 +56,18 @@ class ReportFilters(Data):
     start: date | None = None
     end: date | None = None
     agent_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def valid_range(self) -> Self:
+        # Mirror explicit CollectCRM bounds without importing the optional CRM.
+        # Leave missing dates to the configured report defaults.
+        if (
+            (self.start and not date(2000, 1, 1) <= self.start < date(2100, 1, 1))
+            or (self.end and not date(2000, 1, 1) < self.end <= date(2100, 1, 1))
+            or (self.start and self.end and not 1 <= (self.end - self.start).days <= 366)
+        ):
+            raise ValueError("Reports require 1 to 366 days with an exclusive end")
+        return self
 
 
 class At(Data):
@@ -475,6 +487,14 @@ async def dispatch(c: Scope, t: Tool, args: BaseModel) -> dict[str, Any]:
             found = await m.search(
                 q.model_copy(update={"mode": "hybrid" if mode != "hybrid" else "lexical"})
             )
+        hits = [h.model_dump(mode="json") for h in found.hits]
+        if op == "archive" and not args.policy and "memory" in c.allowed():
+            from resolveos.flow.history import lookup
+
+            for item in await lookup(u, m, q):
+                hits.append(
+                    item.model_dump(mode="json") | {"historical_source": str(item.issue_id)}
+                )
         return dict(
             mode=found.request.mode,
             requested=mode,
@@ -482,7 +502,7 @@ async def dispatch(c: Scope, t: Tool, args: BaseModel) -> dict[str, Any]:
             quality=found.quality,
             semantic=found.semantic,
             error=found.error,
-            hits=[h.model_dump(mode="json") for h in found.hits],
+            hits=hits,
         )
     if isinstance(args, Note):
         return (

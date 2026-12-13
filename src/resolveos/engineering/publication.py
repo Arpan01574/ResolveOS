@@ -11,6 +11,7 @@ from resolveos.agent.service import event
 from resolveos.core.errors import Failure
 from resolveos.domain.enums import Role
 from resolveos.memory.store import Store, Unit
+from resolveos.product.repository import active_role
 
 from .candidate import checked
 from .github import GitHub
@@ -79,6 +80,14 @@ async def publish(store: Store, rid: UUID, *, poll: bool = False) -> Details:
             return dict(status=p.status, pull=prior)
         reconcile = p.status in {"UNKNOWN_OUTCOME", "PUBLISHING"}
         if not poll:
+            if not reconcile:
+                reviewer = p.outcome.get("reviewer")
+                if (
+                    not reviewer
+                    or UUID(reviewer) == r.actor_id
+                    or await active_role(u, UUID(reviewer)) not in (Role.ADMIN, Role.ENGINEER)
+                ):
+                    raise Failure(403, "independent_human_required")
             if not reconcile and p.status != "APPROVE":
                 raise Failure(409, "approval_required")
             a, v, data = await material(u, r, i)

@@ -1,6 +1,10 @@
 # Interface architecture
 
-The loopback browser loads the Python 3.12 application in `src/resolveos/ui`. NiceGUI 3.19.0 runs inside a separate FastAPI process on port 8080. The only backend transport is the asynchronous HTTPX client to the configured numeric loopback port, default 8000. The UI imports profile and token schemas. It has no SQL session, CRM adapter, provider client, evaluator, worker or Docker dependency. It never invokes candidate code. The optional uv groups keep the headless API installation independent.
+[Documentation](../README.md) · [Architecture](../README.md#architecture)
+
+The browser connects to NiceGUI 3.19.0 in `src/resolveos/ui`. The [fixed-port setup](../guides/INSTALLATION.md#start-three-terminals-in-the-same-checkout) serves the interface in a separate FastAPI process on port 8080 and the backend on 8000. The [Studio launcher](../../evaluation_fixtures/ui/showcase.py) binds two temporary loopback sockets in one process. Both modes use the authenticated HTTPX client for backend requests. The UI imports profile and token schemas. It has no SQL session, CRM adapter, provider client, evaluator, worker or Docker dependency. It never invokes candidate code.
+
+Studio checks that inference, remote execution, resume and publication are disabled. The launcher uses a synthetic profile or shows the manual sign-in form. Each role still signs in through the application. The static [recording player](../assets/demo/index.html) needs no server or authentication.
 
 ## Request path
 
@@ -15,7 +19,7 @@ The loopback browser loads the Python 3.12 application in `src/resolveos/ui`. Ni
 
 The root opens overview. Top-level paths include login, overview, issues, new, approvals, notifications, operations and evaluations. Conversation, timeline, engineering, product, tracking and knowledge accept an issue path component. Without it they present an issue picker. Query parameters carry organisation, revision, comparison base, candidate number or page. Browser history contains no bearer. See the [contract matrix](../evaluation/UI_COVERAGE.md).
 
-`parts.py` owns text, status tones, confirmation forms, feedback and pagination. `shell.py` holds layout and one client-bound timer. `issues.py` and `conversation.py` implement intake, actor-scoped history and persisted replies. `engineering.py`, `product.py`, `tracking.py` and `views.py` use role-scoped projections. `results.py` presents a reviewed aggregate export with provenance. The evaluation view separates scripted decisions, actual Docker results and outstanding inference. The [operator measurements](../results/integrated.json) remain outside the runtime memory path. No fixture package is imported by the UI.
+`parts.py` owns text, status tones, confirmation forms, feedback and pagination. `shell.py` holds layout and one client-bound timer. `issues.py` and `conversation.py` implement intake, actor-scoped history and persisted replies. `engineering.py`, `product.py`, `tracking.py` and `views.py` use role-scoped projections. `results.py` presents a reviewed aggregate export with provenance. The evaluation view separates scripted decisions, actual Docker results and outstanding inference. The [aggregate measurements](../results/summary.json) remain outside the runtime memory path. No fixture package is imported by the UI.
 
 On a visible conversation the timer refreshes the bounded message window, personal run and lifecycle facts approximately every 16 seconds, or two seconds for running non-demo records. An inbox count is read roughly every 30–40 seconds. Hidden pages defer requests. Failures back off up to 90 seconds. Disconnected clients stop polling. A changed transcript updates the feed and inspector, keeping the composer. A new question replaces the previous prompt. Long-lived PRD and review snapshots stay fixed until a refresh or write so a newly arrived revision cannot silently replace the one under review. The API remains authoritative on submission. The worker handles durable tracking and reminders.
 

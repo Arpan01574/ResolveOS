@@ -21,7 +21,7 @@ def session(tmp_path, **kw):
     )
 
 
-def ok(model, text="ok"):
+def ok(model, text='{"result":"ok"}'):
     return httpx.Response(
         200,
         json={
@@ -50,11 +50,25 @@ async def test_retry_or_degrade(tmp_path, monkeypatch, status):
     monkeypatch.setattr(groq, "exchange", provider)
     assert await s.ask(Task.REASON, "test", "text", "system", {"type": "object"}, 32, str) == (
         SECONDARY,
-        "ok",
+        '{"result":"ok"}',
     )
     assert len(s.events) == 2 and s.events[1]["fallback"]
     assert s.events[1]["total"] == 16
     assert Ledger(s.options).history(s.resolution.id)[1]["reasoning"] == 3
+
+
+@pytest.mark.parametrize("text", ["ok", '{"allow":false,"allow":true}'])
+async def test_transport_rejects_invalid_or_ambiguous_json(tmp_path, monkeypatch, text):
+    s = session(tmp_path)
+
+    async def provider(key, body, seconds):
+        return ok(body["model"], text)
+
+    monkeypatch.setattr(groq, "exchange", provider)
+    with pytest.raises(Failure, match="invalid_response"):
+        await s.ask(Task.REASON, "test", "text", "system", {"type": "object"}, 32, str)
+    assert all(e["outcome"] == "invalid_response" for e in s.events)
+    assert s.events
 
 
 @pytest.mark.parametrize("status", [401, 402, 403])

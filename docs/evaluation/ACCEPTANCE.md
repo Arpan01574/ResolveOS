@@ -1,26 +1,37 @@
-# Acceptance register
+# Acceptance criteria
 
-[Measured results](../FINAL_EVALUATION.md) · [Requirement matrix](TRACEABILITY.md) · [Original acceptance snapshot](../results/closure.json)
+[Documentation](../README.md) · [Evaluation](../README.md#evaluation) · [Results](../FINAL_EVALUATION.md)
 
-**The local application is reproducible. The live dashboard issue remains open.** A controlled demonstration, a provider response, a verified candidate and an accepted business outcome answer different questions.
+A verified intermediate step can still leave an issue open. This table separates each decision from the evidence required to advance it.
 
-| Gate | Status | Evidence and missing step |
+| Decision | Evidence required | Recorded outcome |
 |---|---|---|
-| A · Engineering | Blocked | Live intake and two CRM observations. No committed classification, code diagnosis or model-authored edit. |
-| B · Product | Controlled | Versioning, conflicts and dependencies exercised with synthetic actors. Live discovery and business sign-off remain open. |
-| C · Adaptability | Controlled | Policy and counterfactual cases changed the scripted disposition. Held-out live performance remains unscored. |
-| D · Recovery | Partial | Docker rejected an incomplete change. The successful follow-up edit came from a fixture. Independent model revision remains untested. |
-| E · Ownership | Partial | Assignment persists and controlled actors exercised follow-up, closure and reopening. The live issue has no delivery to validate. |
-| F · Application | Local | Installation, migrations, authentication, browser, worker, regression and offline behaviour exercised. Full live continuation remains blocked. |
-| G · External actions | Blocked | No eligible proposal, independent approval, hosted CI result, PR, merge or production deployment. |
-| H · Submission | Local | [Deliverables](../guides/EVALUATION_GUIDE.md) include source, evidence and two silent recordings. No external submission or recorded narration. |
+| Classify an issue | Clarified scope, observed behavior, applicable rule and independent evidence review | The [dashboard case](../FINAL_EVALUATION.md#accepted-dashboard-decision) passed. A separate live calling-policy comparison ended without a committed decision. |
+| Accept a repair | Source-backed hypothesis, original edit, reproduction, protected regression checks and independent review of the same digest | [Supplied repairs](ENGINEERING_EVALUATION.md) passed Docker checks. The live specialist [inspected source](../FINAL_EVALUATION.md#accepted-dashboard-decision) but stopped before proposing an edit. |
+| Approve product scope | Attributed stakeholder input, resolved conflicts and a decision on the exact revision | [Controlled approvals](PRODUCT_EVALUATION.md) worked. Live discovery ended without an approved PRD. |
+| Publish and deliver | Authorized human approval, bound target, confirmed draft and delivery receipt | [Adapter tests](../operations/GITHUB_INTEGRATION.md) used controlled responses. No live publication or deployment occurred. |
+| Close or reopen | Evidence against the original request, requester feedback and an authorized lifecycle decision | [Synthetic cases](OWNERSHIP_EVALUATION.md) covered both paths. The live dashboard issue remains open. |
+| Reuse knowledge | Reviewed source, current authority and evidence of relevance to a new case | [Memory tests](MEMORY_EVALUATION.md) checked retrieval and disputed records. Live reuse after verified resolution remains open. |
 
-## Live provider execution
+## Reproduce the controlled journeys
 
-The [first investigation](../results/dashboard-investigation.json) stopped after two schema failures. In the [linked recovery](../results/dashboard_linked_recovery.json), separate verifier controls accepted supported evidence and rejected a contradictory claim. The worker compared the original CRM results after excluding a transport identifier. The 20B model returned an ambiguous decision. The shared local daily guard prevented the required 120B escalation. The application retained the issue and the original clarification.
+The [six integration cases](../../tests/ui/offline_journeys.py) cover the five demonstration scenarios. They exercise authenticated APIs, PostgreSQL, the worker and browser actions. Engineering runs the protected Docker evaluator. Model decisions and reviewer responses are scripted, and publication uses a test adapter. These checks establish application behavior under known decisions. Live model acceptance requires separate evidence.
 
-The two successful rechecks are present in the event history. The historical summary incorrectly recorded zero tools after a counter overwrite. The accounting correction has regression coverage. The stored run has been preserved. [Detailed measurements](../FINAL_EVALUATION.md#live-verifier-and-linked-recovery) distinguish known tokens, unknown usage, reservations and request time.
+Start the [disposable test databases](../engineering/DEVELOPMENT.md#checks), prepare the [sandbox images](DOCKER_VERIFICATION.md), install Chrome and follow the [local Prompt Guard setup](../intelligence/LLM_CONFIGURATION.md#local-prompt-guard). Run from the repository root with the guard cache configured.
 
-## What would change the verdict
+```powershell
+& .\.venv\Scripts\python.exe -m pytest -q tests/ui/offline_journeys.py
+```
 
-The assigned owner must review the escalation. A subsequent authorized run would need a fresh capacity check, evidence-backed classification, a separately permitted handoff, a genuine candidate, protected execution and independent review. Human approval, delivery evidence and reporter validation are distinct gates. See [operation](../guides/INSTALLATION.md#authorized-operation) and [known limits](../LIMITATIONS.md).
+| Workflow | Result in the controlled run |
+|---|---|
+| Dashboard investigation and failed repair | A baseline reproduced in Docker. The first incomplete candidate failed pending and refunded checks. A distinct candidate passed all eight protected checks, including five regression controls. |
+| Agent productivity | The local classifier screened the draft and its sources. The reviewer requested changes, approved the second revision and the release action created two tickets in the disposable database. |
+| Calling policy and stakeholder conflict | The same reported restriction produced different findings when observed eligibility changed. The conflict case retained separate attributed positions. |
+| Engineering review | Change requests and denials ran as separate cases. |
+
+## Reading the results
+
+Local tests establish how the application handles specific inputs. Model evaluation also requires a real decision from the configured provider. Human approval requires an authenticated person acting on the current revision. A scripted approval or controlled patch cannot satisfy that requirement.
+
+See [workflow requirements](../product/REQUIREMENTS.md), the [test map](TRACEABILITY.md) and [operating limits](../LIMITATIONS.md).

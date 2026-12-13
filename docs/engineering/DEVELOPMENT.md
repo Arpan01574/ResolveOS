@@ -1,5 +1,9 @@
 # Development
 
+[Documentation](../README.md) · [Project overview](../../README.md)
+
+For presentation changes, use the [Studio checks](../guides/INSTALLATION.md#present-the-existing-studio) and [role walkthrough](../guides/BROWSER_GUIDE.md). Keep raw captures and browser profiles outside the checkout. When a recording changes, refresh both the captioned MP4 and its inline WebP fallback in the [README](../../README.md#demo-videos). The [offline player](../assets/demo/index.html) uses the same MP4s.
+
 ## Local files
 
 Ruff, Mypy and pytest write to separate directories under `.local-tools/cache/`.
@@ -115,7 +119,7 @@ operator credentials. Review generated defaults, checks, indexes, grants,
 upgrade and downgrade paths. Run the migration cycle test and update its
 expected revision and schema assertions. Never downgrade shared data.
 Review staged diffs for secrets and commit cohesive changes with descriptive
-subjects. Update the decision and progress records as behavior changes.
+subjects. Update the affected guides, tests and evaluation notes when behavior changes.
 
 ## ResolveCore checks
 

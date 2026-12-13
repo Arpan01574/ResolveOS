@@ -12,9 +12,22 @@ from resolveos.memory.contracts import Kind, Proposal, digest
 from resolveos.memory.investigation import dispute, question
 from resolveos.memory.sources import Query
 from resolveos.persistence.issues import fetch
+from resolveos.persistence.models import Message
 
+from .clarifications import (
+    answered_or_unavailable,
+    answered_paraphrase,
+    linked_answers,
+    normal,
+    repeats,
+    settled,
+    supplied_count,
+    supplied_period,
+    unavailable_repeat,
+)
 from .contracts import Ask, Classify, ConflictProposal, Decision, Finish, Plan, Reflection, Review
 from .models import Action, Interrupt, Payload, Run
+from .policy import destination
 from .service import end, event, now
 from .tools import Scope
 
@@ -115,10 +128,34 @@ async def reconcile(c: Scope, sources: dict[str, Payload]) -> Payload:
         return {
             "definition": str(doc.id),
             "basis": status,
+            "scope": totals["scope"],
             "expected": expected,
             "observed": observed,
         }
     raise Failure(422, "missing_definition")
+
+
+def productivity_mismatch(report: Payload) -> Payload:
+    values = report.get("data")
+    if (
+        not isinstance(values, dict)
+        or not report.get("scope")
+        or any(
+            type(values.get(name)) is not int or values[name] < 0
+            for name in ("attempted", "connected", "denied")
+        )
+    ):
+        raise Failure(422, "invalid_observation")
+    # Each count is a subset of the very same attempts. Never compare across windows.
+    for field in ("connected", "denied"):
+        if values[field] > values["attempted"]:
+            return dict(
+                scope=report["scope"],
+                metric=field,
+                maximum=values["attempted"],
+                observed=values[field],
+            )
+    raise Failure(422, "no_discrepancy")
 
 
 async def classify(c: Scope, r: Run, d: Decision, x: Classify, refs: list[Action]) -> Payload:
@@ -145,11 +182,33 @@ async def classify(c: Scope, r: Run, d: Decision, x: Classify, refs: list[Action
         # Similarity alone can never commit a duplicate.
         if supported:
             raise Failure(422, "duplicate_review_required")
+    product_change = x.label in {"NEW_FEATURE", "ENHANCEMENT"}
+    capabilities = {
+        "repo_search",
+        "repo_read",
+        "productivity",
+        "dashboard",
+        "eligibility",
+        "policies",
+    }
+    if sources.get("archive", {}).get("hits"):
+        capabilities.add("archive")
     if supported:
         if x.contradicts or x.label == "UNKNOWN":
             raise Failure(422, "needs_review")
+        if product_change and "write" in c.allowed() and not capabilities.intersection(sources):
+            raise Failure(422, "investigate_capabilities")
         if x.label == "BUG" and x.disposition != "POLICY_MISMATCH":
-            comparison = await reconcile(c, sources)
+            if (
+                "productivity" in sources
+                and not {"dashboard", "audit", "breakdown", "eligibility", "policies"}.intersection(
+                    sources
+                )
+                and {"issue", "conversation"}.intersection(sources)
+            ):
+                comparison = productivity_mismatch(sources["productivity"])
+            else:
+                comparison = await reconcile(c, sources)
         elif x.disposition == "INVESTIGATE" and not {"issue", "conversation"}.intersection(sources):
             raise Failure(422, "insufficient_evidence")
     previous = r.disposition.get("label", issue.classification)
@@ -159,10 +218,14 @@ async def classify(c: Scope, r: Run, d: Decision, x: Classify, refs: list[Action
     used: set[str] | None = None
     if supported and x.disposition in ("INTENTIONAL_POLICY_RESTRICTION", "POLICY_MISMATCH"):
         used = {"policies", "eligibility"}
+    elif supported and comparison.get("metric"):
+        used = {"issue", "conversation", "productivity"}
     elif supported and comparison:
         used = {"dashboard", "archive", "audit" if "audit" in sources else "breakdown"}
     elif supported and x.disposition == "INVESTIGATE":
         used = {"issue", "conversation"}
+        if product_change:
+            used.update(capabilities)
     support = [
         str(a.id)
         for a in refs
@@ -183,21 +246,18 @@ async def classify(c: Scope, r: Run, d: Decision, x: Classify, refs: list[Action
     return result
 
 
-def normal(s: str) -> str:
-    return " ".join(re.findall(r"\w+", s.casefold()))
-
-
-def repeats(first: str, second: str) -> bool:
-    """Catch wording-only repeats while retaining dates, negation and subject words."""
-    one, two = normal(first), normal(second)
-    if one == two:
-        return True
-    framing = set(
-        "a an the please can could would you tell me specify provide clarify which what is are like want to do specific".split()
+async def later_messages(c: Scope, sequence: int) -> list[str]:
+    # Memory hit IDs identify records. Use conversation sequence numbers so
+    # the answer itself cannot look like a later correction.
+    u = c.unit
+    rows = await u.db.scalars(
+        u.scoped(Message)
+        .where(Message.sequence_number > sequence)
+        .order_by(Message.sequence_number)
+        .limit(101)
     )
-    left = [w for w in one.split() if w not in framing]
-    right = [w for w in two.split() if w not in framing]
-    return len(left) >= 4 and left == right
+    messages = [m.content for m in rows]
+    return messages if len(messages) <= 100 else ["uncertain"]
 
 
 async def pause(
@@ -220,27 +280,49 @@ async def pause(
             .order_by(Interrupt.created_at.desc())
             .limit(100)
         )
-        for row in rows:
-            if normal(x.question) == normal(row.prompt) or (
-                row.status != "PARTIAL" and (row.key == x.key or repeats(x.question, row.prompt))
+        bound_rows = list(rows)
+        recent = (await c.memory.search(Query(mode="recent", source="message", limit=8))).hits
+        answers = await linked_answers(u, bound_rows)
+        for row in bound_rows:
+            same = repeats(x.question, row.prompt)
+            if same and row.status == "PENDING":
+                raise Failure(409, "redundant_question")
+            answer = answers.get(str(row.reply_id))
+            if row.status != "ANSWER" or not answer or answer["truncated"]:
+                continue
+            reply = answer["response"]
+            unavailable = unavailable_repeat(row.prompt, x.question, reply) or answered_paraphrase(
+                row.prompt, x.question, reply
+            )
+            if not same and not unavailable:
+                continue
+            later = await later_messages(c, answer["sequence"])
+            if (unavailable and not later) or (
+                same and answered_or_unavailable(row.prompt, reply, later)
             ):
                 raise Failure(409, "redundant_question")
-        # A prior human question followed by a substantive reply can predate
-        # the first run. Ask the planner to inspect that pair before rephrasing.
-        recent = (await c.memory.search(Query(mode="recent", source="message", limit=8))).hits
-        for answer, previous in zip(recent, recent[1:], strict=False):
+        if supplied_count(x.question, r.objective, (m.body for m in recent)):
+            raise Failure(409, "review_previous_reply")
+        if supplied_period(x.question, r.objective) and settled(
+            x.question, r.objective, [m.body for m in recent]
+        ):
+            raise Failure(409, "review_previous_reply")
+        for index, (message, previous) in enumerate(zip(recent, recent[1:], strict=False)):
             if (
-                previous.actor != answer.actor
+                previous.actor != message.actor
                 and previous.body.rstrip().endswith("?")
-                and not answer.body.rstrip().endswith("?")
-                and len(normal(answer.body).split()) >= 4
+                and str(message.id) not in answers
                 and repeats(x.question, previous.body)
+                and settled(previous.body, message.body, [m.body for m in recent[:index]])
             ):
                 raise Failure(409, "review_previous_reply")
         if "memory" in c.allowed():
             known = await c.memory.core.read()
             if any(
-                v.kind == Kind.QUESTION and v.answer_id and normal(v.body) == normal(x.question)
+                v.kind == Kind.QUESTION
+                and v.answer_id
+                and v.id not in {i.question_id for i in bound_rows}
+                and normal(v.body) == normal(x.question)
                 for v in known.records
             ):
                 raise Failure(409, "already_answered")
@@ -287,6 +369,12 @@ async def apply(c: Scope, r: Run, a: Action, d: Decision, rows: list[Action]) ->
     u = c.unit
     x = d.action
     refs = references(d.evidence, rows)
+    for source in refs:
+        if tool(source) == "archive":
+            from resolveos.flow.history import current
+
+            if not await current(u, source.observation.get("data", {}).get("hits", [])):
+                raise Failure(409, "history_inactive")
     if isinstance(x, Plan):
         r.plan = x.model_dump(mode="json") | dict(revision=r.plan.get("revision", 0) + 1)
         await event(u, r, "PLAN_UPDATED", plan=r.plan)
@@ -294,7 +382,10 @@ async def apply(c: Scope, r: Run, a: Action, d: Decision, rows: list[Action]) ->
     if isinstance(x, (Ask, Review)):
         return await pause(c, r, a, x)
     if isinstance(x, Classify):
+        from .contracts import check_claim
+
         references(x.contradicts, rows)
+        check_claim(d)
         return await classify(c, r, d, x, refs)
     if isinstance(x, ConflictProposal):
         if "write" not in c.allowed():
@@ -340,6 +431,15 @@ async def apply(c: Scope, r: Run, a: Action, d: Decision, rows: list[Action]) ->
         await event(u, r, "REFLECTION", record=str(record.id), trigger=str(target.id))
         return {"reflection": str(record.id)}
     if isinstance(x, Finish):
+        if (
+            x.kind == "ESCALATE"
+            and not refs
+            and re.search(
+                r"(?i)\bno (?:further |additional )?(?:action|investigation|follow[- ]?up|verification) (?:is )?(?:required|necessary|needed)\s*(?:[.!;,]|$)",
+                d.summary + " " + x.next_step,
+            )
+        ):
+            raise Failure(422, "unverified_resolution")
         if re.search(
             r"(?i)\b(tests? (?:have )?passed|patch (?:has )?failed|(?:bug|issue) (?:is |was )?(?:fixed|resolved|closed)|verified resolution)\b",
             d.summary + " " + x.next_step,
@@ -360,6 +460,30 @@ async def apply(c: Scope, r: Run, a: Action, d: Decision, rows: list[Action]) ->
             and x.kind == "RESPOND"
         ):
             raise Failure(422, "infrastructure_blocked")
+        if (
+            x.kind == "HANDOFF"
+            and x.destination in {"product", "engineering"}
+            and not {"product", "repair"}.intersection(r.capabilities)
+        ):
+            from resolveos.flow.core import case
+
+            from .intake import stamp
+
+            dispatch = await stamp(c.unit, r.id)
+            if (
+                dispatch
+                and dispatch.detail.get("generation")
+                and dispatch.detail["stage"] in {"investigation", "recovery"}
+            ) or (r.disposition.get("committed") and await case(c.unit)):
+                issue = await fetch(c.unit.db, c.unit.access, c.unit.issue)
+                if (
+                    not r.disposition.get("committed")
+                    or not r.disposition.get("evidence")
+                    or r.disposition["label"] != issue.classification
+                    or destination(issue.classification) != x.destination
+                    or not set(r.disposition["evidence"]).intersection(str(row.id) for row in refs)
+                ):
+                    raise Failure(422, "incompatible_handoff")
         status = {"ESCALATE": "ESCALATED", "HANDOFF": "HANDOFF_REQUIRED", "RESPOND": "COMPLETED"}[
             x.kind
         ]

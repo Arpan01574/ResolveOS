@@ -165,7 +165,7 @@ async def test_offline(config):
         }
         product = {
             issue + "/product" + part
-            for part in ("", "/runs", "/authority", "/disclose", "/resolve", "/tickets")
+            for part in ("", "/runs", "/authority", "/disclose", "/resolve", "/tickets", "/archive")
         }
         inbox = issues.removesuffix("/issues") + "/notifications"
         flow = {

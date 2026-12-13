@@ -74,6 +74,45 @@ async def inspect(store: Store, q: Inspect) -> Payload:
                 return {k: report[k] for k in ("binding", "request", "feedback")}
             return report
         u.require(*STAFF)
+        if q.view == "history_sources":
+            from resolveos.memory.models import Document
+
+            from .history import authorized, origin
+
+            u.require(Role.ADMIN)
+            available = []
+            prior = await authorized(u)
+            docs = await u.db.scalars(
+                select(Document)
+                .where(
+                    Document.organization_id == u.org,
+                    Document.issue_id != u.issue,
+                    Document.origin.in_(("review", "reviewed_prd")),
+                    Document.category.in_(("lesson", "product")),
+                )
+                .order_by(Document.created_at.desc())
+                .offset(q.offset)
+                .limit(min(q.limit, 20))
+            )
+            for doc in docs:
+                if not doc.issue_id:
+                    continue
+                try:
+                    await origin(u, doc.issue_id, doc.id)
+                except Failure:
+                    continue
+                available.append(
+                    dict(
+                        document=doc.id,
+                        source=doc.issue_id,
+                        title=doc.title,
+                        excerpt=doc.body[:160],
+                    )
+                )
+            return dict(
+                available=available,
+                selected=dict(source=prior[0].issue, document=prior[1]) if prior else None,
+            )
         if q.view == "tickets":
             row = await latest(u)
             return dict(
@@ -103,6 +142,17 @@ async def inspect(store: Store, q: Inspect) -> Payload:
             stmt.order_by(order.desc(), table.id).limit(q.limit).offset(q.offset)
         )
         result = {q.view: [fields(row) for row in rows]}
+        if q.view == "lessons" and u.access.role == Role.ADMIN:
+            from resolveos.memory.models import Record
+
+            for entry in result["lessons"]:
+                if entry["kind"] == "LEARNING_CANDIDATE":
+                    candidate = await u.get(Record, UUID(entry["detail"]["candidate"]))
+                    entry["review"] = {
+                        "body": candidate.body,
+                        "state": candidate.state,
+                        "cycle": c.cycle,
+                    }
         if q.view == "links":
             for link in result["links"]:
                 related = await fetch(u.db, u.access, link["related"])

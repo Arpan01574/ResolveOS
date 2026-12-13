@@ -1,5 +1,9 @@
 # Product operator workflow
 
+[Documentation](../README.md) · [Workflows](REQUIREMENTS.md)
+
+**Intake and evidence.** The server rechecks the accepted classification and product destination before handing over. Attribute statements to the current stakeholder and preserve conflicting positions through revision review. See the [product and ownership results](../FINAL_EVALUATION.md#product-and-ownership) for controlled examples.
+
 Use PowerShell from the repository root. See [setup and issue creation](../guides/DEMO_RUNBOOK.md).
 The stock API has no provider key. The product runner is the reproducible offline
 path. It uses disposable databases, synthetic actors, registered tools, the real
@@ -31,9 +35,8 @@ ignored configuration was used during local verification. The missing working-tr
 ## Authorized application use
 
 The following is an operator reference. Production entry points require a
-configured, scoped provider and campaign. No new live budget was approved for
-this product workflow. Do not run inference calls against the exhausted campaign. Use the
-pre-existing [synthetic CRM setup](../guides/DEMO_RUNBOOK.md) for approved read-only access.
+configured, scoped provider and an authorized campaign. Follow the
+[synthetic CRM setup](../guides/DEMO_RUNBOOK.md) for approved read-only access.
 The trusted operator environment must point to the same migrated database and
 configured CRM organization as the application. Do not give end users CLI access.
 

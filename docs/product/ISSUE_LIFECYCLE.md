@@ -1,10 +1,12 @@
 # Issue lifecycle and evidence
 
+[Documentation](../README.md) · [Workflows](REQUIREMENTS.md)
+
 Migration 0007 adds a database check on state changes. It requires the scoped
 case sequence, cycle, active actor, legal terminal transition and matching
 issue version. Closure also needs the current linked delivery, successful
 validation and reporter response. Application checks for unresolved blockers,
-policy, scope and approval continue to apply. The [security audit](../security/SECURITY_AUDIT.md)
+policy, scope and approval continue to apply. The [threat model](../security/THREAT_MODEL.md)
 describes the remaining trust in application writers.
 
 Read [architecture](../architecture/OWNERSHIP_ARCHITECTURE.md) for identity and persistence

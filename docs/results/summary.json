@@ -1,0 +1,185 @@
+{
+  "scope": "Selected recorded results on synthetic data. Separate evaluations overlap.",
+  "local_regression": {
+    "passed": 538,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 324.57,
+    "provider_requests": 0,
+    "ruff": "passed",
+    "format_files": 351,
+    "strict_mypy_files": 148,
+    "migration": "passed",
+    "scope": "Historical suite, before local restoration"
+  },
+  "controlled_workflows": {
+    "pytest_cases": 6,
+    "journeys": {
+      "A": "PASS",
+      "B": "PASS",
+      "C": "PASS",
+      "D": "PASS",
+      "E": "PASS",
+      "F": "PASS",
+      "G": "PASS"
+    },
+    "remaining_in_incomplete": [
+      "pending",
+      "refunded"
+    ],
+    "candidate_origin": "supplied fixtures",
+    "protected_outcomes": {
+      "REPRODUCED": 2,
+      "PASSED": 2,
+      "FAILED": 1
+    },
+    "distinct_workspaces": 5,
+    "clean_teardowns": 5
+  },
+  "live_investigations": {
+    "dashboard": {
+      "classification": "BUG",
+      "currency": "INR",
+      "dashboard_minor": 15000000,
+      "audit_minor": 12000000,
+      "source_reads": 0,
+      "candidate_generated": false,
+      "scope": "Earlier engineering attempt, before the linked runs"
+    },
+    "meter_scope": "Historical hosted inference only. Linked engineering is metered separately. Unknown counts reflect missing provider usage.",
+    "totals": {
+      "requests": 131,
+      "tokens_in": 92942,
+      "tokens_out": 4301,
+      "unknown": 6,
+      "provider_ms": 57529
+    },
+    "models": {
+      "meta-llama/llama-prompt-guard-2-86m": {
+        "requests": 100,
+        "tokens_in": 4249,
+        "tokens_out": 0,
+        "unknown": 0,
+        "provider_ms": 26108
+      },
+      "openai/gpt-oss-120b": {
+        "requests": 16,
+        "tokens_in": 54071,
+        "tokens_out": 2826,
+        "unknown": 2,
+        "provider_ms": 18625
+      },
+      "openai/gpt-oss-20b": {
+        "requests": 11,
+        "tokens_in": 29796,
+        "tokens_out": 1123,
+        "unknown": 3,
+        "provider_ms": 10108
+      },
+      "openai/gpt-oss-safeguard-20b": {
+        "requests": 1,
+        "tokens_in": 317,
+        "tokens_out": 78,
+        "unknown": 0,
+        "provider_ms": 328
+      },
+      "qwen/qwen3.8-27b": {
+        "requests": 3,
+        "tokens_in": 4509,
+        "tokens_out": 274,
+        "unknown": 1,
+        "provider_ms": 2360
+      }
+    },
+    "paid_fallback": false
+  },
+  "local_screening": {
+    "model": "meta-llama/Llama-Prompt-Guard-2-86M",
+    "revision": "a8ded8e697ce7c355e395a0df51f94adb4a2fd27",
+    "threshold": 0.5,
+    "benign_accepted": 9,
+    "hostile_blocked": 9,
+    "coverage_tokens": 1397,
+    "coverage_windows": 4,
+    "worker_threads": 1,
+    "max_outstanding": 4,
+    "preflight_remote": {
+      "hosted": {
+        "requests": 75,
+        "units": 144576
+      },
+      "local": {
+        "requests": 27,
+        "units": 120000
+      }
+    }
+  },
+  "linked_engineering": {
+    "scope": "Three later specialist runs. No catalog or historical inference included.",
+    "runs": 3,
+    "provider": {
+      "requests": 34,
+      "reported_input": 71055,
+      "reported_output": 3108,
+      "unknown": 5,
+      "provider_ms": 28109.0,
+      "charged_units": 148352
+    },
+    "models": {
+      "openai/gpt-oss-120b": {
+        "requests": 11,
+        "reported_input": 49547,
+        "reported_output": 1614,
+        "unknown": 0,
+        "provider_ms": 14438.0,
+        "charged_units": 76061
+      },
+      "openai/gpt-oss-20b": {
+        "requests": 9,
+        "reported_input": 17175,
+        "reported_output": 376,
+        "unknown": 5,
+        "provider_ms": 8016.0,
+        "charged_units": 59139
+      },
+      "openai/gpt-oss-safeguard-20b": {
+        "requests": 14,
+        "reported_input": 4333,
+        "reported_output": 1118,
+        "unknown": 0,
+        "provider_ms": 5655.0,
+        "charged_units": 13152
+      }
+    },
+    "paid_fallback": false,
+    "safety_assessments": 14,
+    "local_screens": {
+      "inputs": 31,
+      "windows": 32,
+      "elapsed_ms": 12390.0,
+      "cache_hits": 101,
+      "hosted_screening_requests": 0
+    },
+    "distinct_symbols_opened": 4,
+    "partial_symbols": 1,
+    "repeat_symbol_reads_within_run": 1,
+    "hypothesis_recorded": false,
+    "protected_baseline": false,
+    "candidate_generated": false,
+    "patch_review": false,
+    "latest_live_stop": "request_too_large",
+    "offline_reconstruction_units": {
+      "before": 8254,
+      "after": 7826,
+      "limit": 8000
+    }
+  },
+  "live_acceptance": {
+    "passed": 2,
+    "total": 22,
+    "complete": [
+      "Fresh admission",
+      "Autonomous source investigation"
+    ]
+  }
+}

@@ -1,8 +1,20 @@
 # Architecture
 
+[Documentation](../README.md) · [Architecture](../README.md#architecture)
+
 ## Owner dispatch and delivery
 
 The issue conversation reads an authenticated dispatch preview. The owner confirms a binding to current issue version, prior run, actor, cycle and server policy. ResolveCore creates the run under the issue lock and enqueues RESUME in the same transaction. ResolveFlow rechecks the lease and owner before executing, including the guard on every provider dispatch. A shared clarification grants only the original reporter’s bound reply. A qualifying handoff can produce a separately authorized specialist run. The trusted isolated deployment path rechecks backend approval, workspace and protected receipts before and after the ephemeral CRM service. [Operational gates](../guides/INSTALLATION.md#authorized-operation).
+
+## Design decisions
+
+| Question | Choice and trade-off |
+|---|---|
+| How should a worker resume after a quota wait? | Keep the reserved action and its input digest. A new action could send the same request twice. Both the [owner preview](../../src/resolveos/agent/intake.py) and the [worker](../../src/resolveos/agent/planner.py) enforce the [same start window](../../src/resolveos/agent/service.py). An expired job stays on record even if capacity has returned. |
+| What if the worker missed its window? | A normal resume still fails. A separate [owner-confirmed recovery](../../src/resolveos/agent/unsent.py) can link a new investigation to one proven unsent action. It checks the campaign ledger, source version, scoped evidence and original decision history. When the original reservation has expired, closing it and creating the new run share a transaction. A denied or transmitted action is ineligible. |
+| How should the agent handle an unknown answer? | Keep the answer and its scope. Suppress equivalent repeated questions while allowing follow-up on changed evidence. Treating an unknown as a fact would turn missing data into a classification. Free-text escalations can still repeat a question, as the [productivity case](../FINAL_EVALUATION.md#product-and-ownership) shows. |
+| What can change when a requester clarifies a metric? | Bind a [narrow amendment](../../src/resolveos/product/amendment.py) to the saved revision and the new statement. Regenerating the whole document could change agreed requirements. A change outside the allowed fields needs separate review. |
+| What proves a model-generated fix works? | Preserve the defective source and compare each candidate in an isolated workspace. Protected tests can reject a plausible patch. Independent review and human authorization still apply to the exact candidate. [Controlled results](../evaluation/ENGINEERING_EVALUATION.md) measure the evaluator separately from live model performance. |
 
 ## Integrated system and boundaries
 
@@ -312,7 +324,7 @@ application has a separate entry point, storage, credentials, migration tree
 and Compose project. Its customer and agent relationships feed payments, calls
 and activities. Calls reference a versioned approved policy. The controller
 stores execution evidence outside both databases and accepts an optional
-issue UUID. The CLI is operator-only. Future issue access must be verified by
+issue UUID. The CLI is operator-only. Verify issue access by
 organization and permission before scheduling. Record evidence references in
 authoritative events after verification.
 
@@ -392,8 +404,8 @@ its results as untrusted. The NiceGUI client calls the same API. resolvebench/
 would test unseen inputs with state milestones, failure injection and regression
 checks. Correlate request, tenant, issue, run and tool IDs without logging prompts.
 
-Future persistence will use tenant keys throughout and composite issue references
-where issue-specific. Migrate these groups only with their owning features.
+Use tenant keys and composite issue references for issue-specific records.
+Review migrations alongside the features that own these records.
 
 * **Authoritative state** includes runs, classification history, versioned PRDs,
   conflicts, approval requests, decisions and tickets. ResolveFlow persists follow-up jobs,

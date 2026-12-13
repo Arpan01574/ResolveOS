@@ -1,5 +1,29 @@
 # ResolveCore provider configuration
 
+[Documentation](../README.md) · [Decision checks](../evaluation/AGENT_EVALUATION.md)
+
+**Inference is disabled by default.** Use the demo without credentials. To enable a provider, authorize the organization, synthetic sources, model profile and spending limits before configuring the API and worker. Store credentials privately.
+
+```powershell
+uv run --locked python -m resolveos.agent provider-check
+```
+
+This command checks local configuration. Authentication, model access and provider capacity require separate checks. Keep the studio and preview offline. See [installation](../guides/INSTALLATION.md) for the native operator path.
+
+## Groq readiness and accounting
+
+The process environment takes precedence over the ignored `.env` for `GROQ_API_KEY`. Restart the scoped API and worker together after a change. Both must use the same model profile, issue scope, campaign and absolute ledger path. Administrators can inspect local configuration, catalog status, recent responses, remaining balances and the engineering preflight on the evaluation page. A previous authentication receipt applies only to the matching credential.
+
+[Groq limits](https://console.groq.com/docs/rate-limits) and [project restrictions](https://console.groq.com/docs/projects) can differ from the local estimate. ResolveOS pools rolling usage by model across keys in the shared ledger. Preserve that ledger when rotating a credential or moving a worker. Campaign ceilings apply separately. A catalog request counts even if it fails.
+
+Each remote reservation, including hosted screening and retries, consumes a request slot. Local scans use a separate table in the same ledger.
+Campaign token accounting retains at least the full input plus output
+reservation even after a cheaper response. Rolling model accounting separately
+uses reported usage when present. Preserve the ledger. Bounded waits for
+local minute limits and observed provider limits must fit the active deadline.
+See [authorized evaluation](../guides/DEMO_RUNBOOK.md) for the isolated repair mode,
+secondary investigation route and no-tool clarification probe.
+
 For engineering, consult the [task allocations](MULTI_MODEL.md) and
 [preflight instructions](../guides/DEMO_RUNBOOK.md). The generic default run limits
 are insufficient for the protected repair path. Use only authorized
@@ -14,51 +38,43 @@ waiting alone cannot satisfy a configured limit. A reported time assumes no
 other usage. Check all constraints again before dispatch. The CLI does not
 automatically retry or reserve capacity.
 
-`provider-check` evaluates settings without contacting Groq. The default is
-disabled even with a key present. A scoped Free-plan check needs the Groq
-provider, matching model profile and organization, private credential, live
-flag, Free-plan confirmation and synthetic-only scope. A positive result
-does not authenticate the credential or guarantee quota. The studio and
-preview explicitly disable inference. Use the [normal operator path](../guides/INSTALLATION.md)
-for authorized live work and preserve the original absolute ledger.
-The live flag and confirmed Free plan remain mandatory for actual inference.
+## Local Prompt Guard
 
-## Groq readiness and accounting
+The live profile supports `"guard_backend": "local"` in `RESOLVEOS_LLM_OPTIONS`. Without this setting the profile uses `"hosted"`. Both modes require screening. Choosing local keeps screening on CPU. Reasoning, safety assessment and independent review still send approved inputs to Groq.
 
-The process environment takes precedence over the ignored `.env` for `GROQ_API_KEY`. Restart the scoped API and worker after a change and check that the driver uses the same absolute ledger, campaign, model profile and issue scope. The live check found no overriding key. On the evaluations page, administrators can read the current process configuration, last catalog result for that credential, latest model response, balances and engineering preflight. Refreshing reads the local ledger. The historical tables remain fixed. A credential without a matching check is unverified. A catalog request consumes one campaign slot even if it fails.
+Request access to [Meta’s official checkpoint](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M) and follow its license. Use a private read token through `hf auth login` or `HF_TOKEN` for preparation. From the repository root, choose a private directory outside the checkout and stop on any error.
 
-[Groq limits](https://console.groq.com/docs/rate-limits) and [project restrictions](https://console.groq.com/docs/projects) can differ from local headroom. ResolveOS conservatively pools rolling usage by model across keys and accounts in the original Groq ledger. Campaign ceilings apply separately. The application organization controls access to synthetic data. It cannot identify the Groq organization. No provider scope was returned for the new key, so no account split or migration was made. The local daily budgets for this run retain a 10% margin, leaving 180,000 units per generative model and 450,000 for Prompt Guard before usage.
+```powershell
+$env:RESOLVEOS_PROMPT_GUARD_CACHE = Join-Path $HOME '.cache\resolveos\prompt-guard'
+uv sync --locked --group local-guard --group semantic --group ui --group browser
+$py = '.\.venv\Scripts\python.exe'
+& $py -m resolveos.agent.guard_assets
+& $py -m evaluation_fixtures.agent.local_guard
+& $py -m pytest -q evaluation_fixtures/agent/guard_integration.py
+```
 
-The reviewed usage export contained 159 distinct requests across two key IDs and one project. The first 51 matched the legacy import. The other 108 matched later calls, including reported counts on all 104 successes. No duplicate import was found. Earlier estimates held full reservations on errors. The export measured 192,796 input plus 8,814 output tokens, including 56,455 tokens on 19 HTTP 400s. Before the live run, 397,936 estimated units became 201,610 metered units plus a 32,000-unit hold for an interrupted 120B reservation.
+Preparation checks the five pinned files. Offline evaluation records its results beside the model directory. Only a passing receipt enables local screening. Keep the weights and receipt private. Revalidate after a model, library, classifier or policy change.
 
-The [reconciliation tool](../../evaluation_fixtures/agent/reconcile.py) checks the reviewed export digest and original ledger data. The CSV was available for validation and dry run but unavailable at application time. The operator applied the previously verified measurements from the pinned plan. Seven idempotent audit entries adjust rolling reads while retaining the original counters, expirations, unresolved usage and campaign history. No CSV or key is included here.
-
-Four historical Qwen failures were recorded as `json_validate_failed`. [Earlier traces](../evaluation/AGENT_EVALUATION.md) include 20B validation and tool-use errors. The export lacks response bodies for the 11 historical 20B and four 120B rejections. Their individual causes remain unresolved. Successful structured responses with these models and short failed completions give no basis to attribute all failures to output limits, reasoning settings or one schema field. Diagnostics preserve provider error categories and distinguish HTTP 429 from invalid requests.
+Set the same absolute cache path in both process environments. Add `guard_backend` to the existing authorized options on the API and worker, preserving the shared ledger and campaign. Use the synchronized interpreter or include `--group local-guard` with the other required groups when using `uv run`. Restart both processes and check the current dispatch preview. A local failure stops the action. Switching to hosted screening requires explicit configuration and a new capacity check.
 
 ## Linked investigation recovery and independent checks
 
-Groq lists [Qwen 3.8 27B](https://console.groq.com/docs/model/qwen/qwen3.8-27b) with JSON Object Mode and [strict structured output](https://console.groq.com/docs/structured-outputs). The two observed rejections came from strict mode with a 500-token ceiling and UUIDs in the schema. They identify no specific failing field. Evidence verification now uses a flat object containing four required arrays of strings. A deterministic map orders the original action UUIDs and assigns short source keys per decision. All visible observations remain available to check for contradictions. Only cited keys can count as support. Qwen runs independently with reasoning effort set to none, a 512-token response ceiling, no tools and no streaming. The focused check used strict mode first and JSON Object Mode on a format retry. After a second observed strict-mode failure on the simplified shape, linked evidence recovery uses JSON Object Mode first and can try strict mode once for malformed output. All attempts count against the same resolution budget. The retry preserves the evidence and reviewer. Patch assessment retains its separate digest-bound report and checks.
+Use a linked attempt only for an eligible recorded interruption. Preserve the original issue, actor, accepted evidence and accounting. The owner must confirm a fresh preview after generation and capacity checks. A provider limit expiring cannot resume a terminal run.
 
-The focused preflight checks Prompt Guard and Qwen, including their planned shared daily demand. It also keeps the complete fresh engineering allocation available in the campaign. This limited result grants no authority to run engineering. An ambiguous routine decision still requires escalation to the larger model.
+* **Evidence review.** Qwen checks each claim against the visible sources. The runtime assigns short keys to the original observations. Only cited sources can count as support. Every returned key must resolve to the current decision. Linked review supports JSON Object Mode with strict local validation and a bounded format retry. A disagreement blocks acceptance.
+* **Reviewer controls.** The [focused checks](../../evaluation_fixtures/agent/reviewer.py) exercise both a supported and a contradictory quantity. Require a validated positive and an explicit negative finding. Missing support, refusal or invalid JSON cannot satisfy the negative control.
+* **Investigation recovery.** Bind `RESOLVEOS_FLOW_RECOVERY_RUN` to the recorded escalation. Use the existing campaign and specify the authorized engineering campaign with `repair_campaign`. A daily retry requires a matching `RESOLVEOS_FLOW_DAILY_RETRY_RUN` and any previous recheck binding. Tool selection may gather evidence before classification.
+* **Repair recovery.** For an eligible pre-candidate `invalid_evidence` escalation, use `repair_link` with `organization`, `issue`, `interrupted` and `previous_campaign`. Bind the campaign to `linked_repair_` plus the interrupted UUID without hyphens. Keep `protect_repair` enabled and leave unrelated recovery selectors unset.
+* **Failed symbol lookup.** If the linked run stops at `no_progress` after two invalid symbol lookups and a refused duplicate, a separately authorized operator can add its UUID as `repair_link.source_failure`. Keep the original link and campaign. The owner must confirm the new preview. A recorded candidate, execution, stale evidence or prior follow-up blocks reuse. The ledger preserves the first run and charges the follow-up to the remaining balance.
+* **Unsent source analysis.** A separate authorization may bind `repair_link.source_checkpoint` to the follow-up if its reasoning request exceeded the size limit before transmission. ResolveOS checks the unsent correlation, approved baseline, previous inspection and ownership chain. The model must reopen the symbol for a current citation. The same campaign pays for the new calls. A fresh preview and owner confirmation are required.
 
-The scoped operator runs `evaluation_fixtures.agent.reviewer` with explicit live opt-in and the campaign name. The [control inputs](../../evaluation_fixtures/agent/reviewer.py) exercise a supported quantity and a contradictory quantity, with one shared screening of all synthetic facts. They use the production session ledger. Only a validated positive and an explicit negative finding count. Refusals, missing support and invalid JSON cannot pass as the negative control.
+Engineering needs a separate preflight and owner confirmation. With revalidated source evidence and local screening, the preflight protects the campaign allocation for the full repair but checks rolling provider capacity for reproduction first. Each later action is admitted against its serialized request. Short-lived holds protect immediately required checks. An issued ticket remains charged even if its outcome is unknown.
 
-For this issue the first campaign stays at 80 requests and 250,000 reserved units. The absolute `recovery_stop` of 47 includes the 17 previous requests. The second campaign has its own 80 requests and 250,000 units with `protect_repair` enabled. Both use the original absolute ledger. The initial combined daily forecast includes up to four control requests, 30 for recovery and a 66-request engineering minimum. The forecast is a capacity check, not a debit. Every actual call rechecks its own campaign and the shared rolling windows. The original campaign cannot spend the new engineering allocation.
+A scoped worker can defer an unsent action until a local estimate or provider deadline. The job records the pending model, request size, context digest and eligibility time. A running worker must claim the due job in the same campaign. It checks ownership, permissions, evidence versions and configuration again before sending. A changed build requires a new owner confirmation where supported. Exhausted attempts and unresolved sends require operator review.
 
-The authenticated owner confirms a new recovery dispatch for the same issue and recorded escalation using `RESOLVEOS_FLOW_RECOVERY_RUN`. Use the original campaign with `repair_campaign` identifying the new one. Inspect the resulting handoff before switching the scoped API and worker to the second campaign for separate owner-confirmed engineering. Never move a running resolution across campaigns. See the [evaluation](../FINAL_EVALUATION.md) for measured results.
+Use `RESOLVEOS_FLOW_CONTINUATION_RUN` only for an explicitly selected investigation with the same issue, owner and campaign. The owner preview distinguishes reauthorization of pending work from a fresh reassessment of prior reads. Neither option releases a patch or approves a requirement.
 
-## Campaign accounting
-
-The [earlier campaign](../evaluation/VERIFICATION_NOTES.md) exhausted its allocation. The [dashboard runs](../FINAL_EVALUATION.md) have separate campaign caps and share rolling limits.
-Each reservation including screening and retries consumes a request slot.
-Campaign token accounting retains at least the full input plus output
-reservation even after a cheaper response. Rolling model accounting separately
-uses reported usage when present. Preserve the ledger. Bounded waits for
-local minute limits and observed provider limits must fit the active deadline.
-See [authorized evaluation](../guides/DEMO_RUNBOOK.md) for the isolated repair mode,
-secondary investigation route and no-tool clarification probe.
-
-The provider defaults to disabled. ResolveOS login, issue services, retrieval and the local contract suite work without provider credentials. Missing model, organization, key, positive prices or spend cap prevents chargeable starts and resumes with provider_unavailable. There is no production fallback model. The protected test fixture is injected by tests and cannot be selected through settings.
+The [repair workflow](../engineering/REPAIR_WORKFLOW.md) describes protected execution and the independent review of the exact patch digest.
 
 ## Groq Free multi-model profile
 
@@ -109,34 +125,19 @@ calibration, compatible routes and budget semantics are documented in
   "scans": 32, "assessments": 3, "timeout": 25,
   "reserve": 0.10, "cache_seconds": 120,
   "routes": {"planning": "openai/gpt-oss-120b"},
-  "quotas": {"openai/gpt-oss-safeguard-20b": [3, 1000, 2000, 200000]}
+  "quotas": {"openai/gpt-oss-safeguard-20b": [3, 100, 2000, 200000]}
 }
 ```
 
 Use provider-check to inspect local readiness without a network call.
-For a separately authorized verification run, the following commands
-share one persistent campaign cap including retries. The disposable
-driver sets its own reviewed scope and limits. It never accepts a live
-tenant selector. The cases require the two local test clusters described
-in [evaluation](../evaluation/AGENT_EVALUATION.md). The profile probes need no database
-service. A completed CLI invocation can include negative evaluations,
-so inspect its individual outcomes.
 
-```powershell
-uv run --locked python -m resolveos.agent provider-check
-uv run --locked --group semantic python -m evaluation_fixtures.agent.live --live --confirm-free-plan --campaign approved_review --calls 24 --tokens 48000 --probes primary routine benign hostile safety risk verify contradiction
-uv run --locked --group semantic python -m evaluation_fixtures.agent.live --live --confirm-free-plan --campaign approved_review --calls 24 --tokens 48000 --cases status injection
-```
+Use [the operator runbook](../guides/DEMO_RUNBOOK.md) for an authorized preflight. A successful check leaves the ledger limits and human approval requirements intact.
 
-Use the fixed https://api.groq.com/openai/v1 chat completions endpoint.
-The [strict JSON models](https://console.groq.com/docs/structured-outputs)
-produce decisions and evidence reviews. Safeguard uses best-effort
-structured output with mandatory local validation. Prompt Guard uses
-the observed score contract. No native tools, third-party URLs, image
-uploads or paid fallback are available. Calls include authorized content
-and source IDs. Treat responses as untrusted data.
+The adapter sends approved context to the fixed Groq endpoint. Decisions use structured output. Safeguard responses require local validation and hosted Prompt Guard must return a valid score. Treat all responses as untrusted. No paid fallback, provider-hosted tools or image uploads are enabled.
 
-## Configure one approved organization for OpenAI
+## Separate OpenAI configuration
+
+The optional OpenAI adapter requires its own authorization, price inputs and spending cap. It is independent of the Groq Free profile.
 
 Run from the Git root in PowerShell. Supply an authorized model supporting the Responses API and strict structured output. Check the model's actual context window and input and output prices before entering them. Use a private terminal or a deployment secret manager. The snippet prompts for a masked key and leaves it in this process environment for child processes. Avoid shared shells, tracing and environment dumps.
 
@@ -158,18 +159,6 @@ uv run --locked python -m resolveos.agent provider-check
 For an approved synthetic CRM only, set `$env:RESOLVEOS_LLM_CRM_ORGANIZATION = $env:RESOLVEOS_LLM_ORGANIZATION`. This enables diagnostic data in provider input. Supply the separate demo credentials through the existing ignored .env.crm file. Only run on reviewed synthetic material. The adapter can transmit permitted issue text, retrieval snippets, IDs and observations off the machine. Regex checks have false positives and false negatives. Do not configure a provider for sensitive tenant data without a separate disclosure review.
 
 OpenAI settings use the RESOLVEOS_LLM_ prefix. Environment variables override .env. The default CONTEXT_WINDOW is 64000, MAX_OUTPUT_TOKENS is 1200, TIMEOUT_SECONDS is 25 and MAX_RETRIES is 2. Provider-check validates settings locally. It cannot verify model access or price accuracy.
-
-## Optional paid smoke test
-
-Only after explicit authorization for a paid synthetic check, run this single-request test. It has no tools, no issue data, no SDK retry and the same preflight context and price checks. A successful response prints decision kind and reported token counts. The live flag applies to smoke. Starting a real investigation also sends paid requests when the provider is configured, independently of this flag.
-
-```powershell
-$env:RESOLVEOS_LLM_LIVE_EVAL_ENABLED = 'true'
-try { uv run --locked python -m resolveos.agent smoke }
-finally { $env:RESOLVEOS_LLM_LIVE_EVAL_ENABLED = 'false' }
-```
-
-Remove the session key after use with `Remove-Item Env:RESOLVEOS_LLM_API_KEY` and set `$env:RESOLVEOS_LLM_PROVIDER = 'disabled'`. Never commit real environment files. Ordinary CI sends no live requests.
 
 ## OpenAI gateway contract and usage
 

@@ -1,11 +1,13 @@
 # ResolveCore architecture
 
+[Documentation](../README.md) · [Architecture](../README.md#architecture)
+
 [ResolveProduct](PRODUCT_ARCHITECTURE.md) reuses this graph, checkpoint store,
 decision envelope, journal, registry, scoped memory and metered provider. Its
 four tools operate on product data. A PRD interrupt has a separate human
 decision record. Generic review choices never authorize a PRD or ticket.
 
-ResolveCore is implemented and partially verified. Read the [measured results](../evaluation/AGENT_EVALUATION.md) before interpreting an investigation as evidence of autonomous model quality.
+The [decision contracts](../evaluation/AGENT_EVALUATION.md) show which proposals the backend accepts. The [live investigation](../FINAL_EVALUATION.md#accepted-dashboard-decision) illustrates where a model can still fail.
 
 ```mermaid
 flowchart TD

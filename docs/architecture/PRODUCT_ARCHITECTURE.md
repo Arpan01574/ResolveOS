@@ -1,5 +1,7 @@
 # ResolveProduct architecture
 
+[Documentation](../README.md) · [Architecture](../README.md#architecture)
+
 ResolveProduct adds product discovery and controlled engineering intake to the existing
 Python monolith. See [operations](../product/PRD_WORKFLOW.md), [governance](../product/PRODUCT_GOVERNANCE.md)
 and [measured scenarios](../evaluation/PRODUCT_EVALUATION.md).

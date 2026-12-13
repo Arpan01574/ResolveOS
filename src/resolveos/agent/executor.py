@@ -65,7 +65,15 @@ class Executor(Planner):
                 from .recovery import rechecked
 
                 rows = await rechecked(u, r, ctx, self.config) + rows
-                references(d.evidence, rows)
+                if "repair" in r.capabilities and d.evidence:
+                    from resolveos.engineering.registry import investigation
+
+                    from .source_evidence import linked_sources
+
+                    linked = await linked_sources(u, r, (await investigation(u, r.id)).baseline)
+                    references(d.evidence, rows + linked)
+                else:
+                    references(d.evidence, rows)
                 if isinstance(x, Call):
                     tool, args = ctx.authorize(x)
                     key = json.dumps(args.model_dump(mode="json"), sort_keys=True)
@@ -151,7 +159,10 @@ class Executor(Planner):
                 if isinstance(exc, ValidationError):
                     exc = Failure(422, "invalid_arguments")
                 error = exc.code
-                fatal = exc.status in (403, 429)
+                fatal = exc.status in (403, 429) or (
+                    error == "incompatible_handoff"
+                    and any(prev.observation.get("error") == error for prev in rows)
+                )
                 a.status = (
                     "TIMED_OUT"
                     if exc.status == 504
@@ -165,9 +176,11 @@ class Executor(Planner):
                     error=error,
                     retryable=exc.status in (503, 504),
                     feedback={
+                        "incompatible_handoff": "Review the current supported classification. Use its compatible specialist and cite its supporting actions, gather more evidence or escalate.",
                         "review_previous_reply": "Review the question and following human message. Ask only for a distinct unresolved detail.",
-                        "redundant_question": "Use existing answers. Do not ask the same question with a different key.",
-                        "insufficient_evidence": "Gather evidence with CALL_TOOL before reclassifying. Cite successful action IDs.",
+                        "redundant_question": "Use existing replies. Unknown leaves an evidence gap. Check another authorized source or escalate the gap without rephrasing the question.",
+                        "needs_review": "Review the recorded counterevidence and source scope. If unresolved, seek independent human assistance. Never delete conflicts to force commitment.",
+                        "insufficient_evidence": "Read comparable authorized observations. Collections require scope-matched totals, details and the current definition. For calling, compare eligibility and policy. For activity, compare attempted and subset counts against the report. If no supported comparison is available, escalate with the missing evidence.",
                     }.get(error, "Reassess evidence or escalate. Never circumvent a denial."),
                 )
             a.finished = now()

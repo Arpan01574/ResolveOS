@@ -62,7 +62,7 @@ class Local(BaseSettings):
     app_db_password: SecretStr
 
 
-def local(name):
+def local(name: str) -> URL:
     return URL.create(
         "postgresql+asyncpg",
         username="resolveos_app",
@@ -73,7 +73,7 @@ def local(name):
     )
 
 
-def configure(org, folder):
+def configure(org: UUID, folder: Path) -> None:
     os.environ.update(
         RESOLVEOS_GITHUB_ENABLED="false",
         RESOLVEOS_LLM_PROVIDER="disabled",

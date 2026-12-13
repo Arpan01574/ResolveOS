@@ -1,5 +1,7 @@
 # ResolveMemory retrieval
 
+[Documentation](../README.md) · [Development](DEVELOPMENT.md)
+
 ## Local provider
 
 The [Sentence Transformers MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)

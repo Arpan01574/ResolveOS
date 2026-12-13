@@ -1,8 +1,10 @@
-# ResolveBench security and reliability evaluation
+# Reliability and access checks
 
-Measured on a Windows host, Python 3.12.13, Linux Docker Engine 29.10.1 and PostgreSQL 17.12 with pgvector 0.8.7. All organizations, conversations, approvals and account data were synthetic. The [runbook](../operations/OPERATIONS.md) separates the offline runner, PostgreSQL measurements and Docker commands. Tests overlap. The focused suite passed 119/119 with zero skips. The historical regression baseline independently passed 414/414 in 276.99 seconds before changes.
+[Documentation](../README.md) · [Evaluation](../README.md#evaluation) · [Results](../FINAL_EVALUATION.md)
 
-## Demonstrations
+The [guard tests](../../tests/guard) exercise authorization, interruption, retention and availability. The checks use local services, synthetic records and controlled failure conditions. Run the [verification suite](../guides/INSTALLATION.md#verification) on disposable databases.
+
+## Fault and access scenarios
 
 | Case | Executed evidence | Result and boundary |
 |---|---|---|
@@ -16,27 +18,6 @@ Measured on a Windows host, Python 3.12.13, Linux Docker Engine 29.10.1 and Post
 | H | [Retention](../security/RETENTION.md) | Preview and apply agreed on one retired folder and one stopped pulse. No protected resource removed |
 | I | Native and authenticated diagnostics | Live and ready, eligible and future jobs, live, stale and stopped observations, correlation and sanitized failures verified. A forced disconnection affected only an owned test backend. A new connection passed readiness |
 | J | Native ASGI and Docker PostgreSQL benchmark below | 400 measured operations in each run with zero unexpected statuses or failed claims |
-| K | Local no-hardlinks clone, independent pip bootstrap of uv 0.10.12, locked sync, fresh passwords, pinned ONNX preparation | Migration and drift check, Docker startup, logins, issue, enrollment, validation, requester feedback, closing and reopening passed. Six unread notices observed and one marked read. Native TRACK drained one job in 125 ms, one future job and no abandoned lease. Repeated after HTTP log correction, then shut down and removed only the disposable checkout and its Compose project |
-
-The 25-case ResolveFlow runner observed 93 jobs, 51 transitions, 3 closures, 2 reopens and 137 notices with zero duplicate notices or blockers. Its journal recorded 40 claims, 3 abandoned attempts, 2 retries and one dead letter across independent scenarios. Median claim delay was 10.5 ms and maximum 8686 ms. Median execution over 35 observations was 61 ms with maximum 1030 ms. Paused and future jobs are expected. The two crash boundaries produced no lost tested follow-up or duplicate authoritative effect. The interrupted model reservation remained UNKNOWN_OUTCOME. This cannot prove exactly-once external behavior.
-
-Other fault tests cover missing PostgreSQL schema and an unexpected migration, provider timeouts, missing or changed execution evidence, denied remote credentials, 429 with Retry-After, stale leases, rollback, invalid evidence, failed behavioral checks and cancellation. Controlled HTTP transports exercised GitHub. Live GitHub and live model behavior remain unverified.
-
-## Protected execution
-
-CollectCRM, trusted runner and protected evaluator were built. CRM migration and seed ran and the API passed readiness. A restricted probe checked UID 10001, read-only paths, loopback-only networking, absent socket and host settings, zero effective capabilities, no new privileges, one CPU quota, 512 MiB memory and 128 PIDs inside the container. These are direct cgroup observations. No destructive exhaustion test ran. The timeout includes startup and teardown.
-
-| Exercise | Execution UUID | Status | Passed | Failed | ms | Cleanup |
-|---|---|---|---:|---:|---:|---|
-| Isolation | 2359d16b-c276-4be4-96ff-5adf018c981d | PASSED | 1 | 0 | 1968 | clean |
-| Timeout | db3b252e-4d29-4f75-a512-da5ed76d92e0 | TIMED_OUT | 0 | 0 | 10719 | clean |
-| Dashboard baseline | 48d94223-2190-44c3-ae74-8dc49bd159b4 | FAILED | 5 | 3 | 12186 | clean |
-| Incomplete | ffae9f96-dd86-4c6e-8394-4b8c8ba899c1 | FAILED | 6 | 2 | 12514 | clean |
-| Dashboard reference | f8a41bce-708d-45d8-a93d-d94fdfb57d60 | PASSED | 8 | 0 | 11077 | clean |
-| Date baseline | ea0679d6-2997-47f5-a7ea-55ba24bbcfe4 | FAILED | 5 | 1 | 11750 | clean |
-| Date reference | c0617926-b9f2-4f4f-82f4-20a1bf036bfe | PASSED | 6 | 0 | 11531 | clean |
-
-Five regression controls stayed green, including policy. The dashboard baseline failed the failed-payment, pending and refunded checks. The incomplete patch still failed pending and refunded. The date baseline failed midnight. The separate engineering Docker runner completed 3/3 reference scenarios with seven protected executions and zero infrastructure blocks. Their sandbox times were 22248, 21984 and 41266 ms. The binding drill added two executions. Approved result 7435ac25-26a0-4091-bd6f-5cad669e8031 was rejected after a disposable workspace mutation. The original source digest remained e199e81db827cf144b51fbb6261a737031e5119721fc3f7976f9566a037f6fdc. The output probe 7cc3a404-bbcd-4923-b9c7-ca273ae81f40 sent 400000 bytes on each stream and retained 262144 per stream with both truncation indicators set. No candidate ran directly on the host. No patch was merged.
 
 ## Performance
 
@@ -68,9 +49,7 @@ One native ASGI application with a five-connection pool, ten distinct synthetic 
 
 Nearest-rank p95 on these small samples is descriptive. No p99 or production SLA is inferred. At 10 users readiness changed from 43 statements per call to one, while retaining zero-row column checks and adding revision verification. Median changed from 201.46 to 21.91 ms. A separate repeat measured 22.28 ms. Host contention varied and other timing differences cannot be attributed to one change. The 16 TRACK claims had mean delay 1754 ms and maximum 2240 ms after changes, including the intervening benchmark reads. Earlier mean was 2910 ms with maximum 4001 ms. No additional index is justified by this sample. EXPLAIN selected an organization index and small sort for a pending-job lookup. Keep exact pgvector search for this corpus. Product and lifecycle views still issue multiple queries. Historical aggregate scans need reevaluation as the journals grow.
 
-A second probe built real planner context under the write lock while submitting a message. First lock interval measured 65.50 ms. Five warm control writes had median 17.75 ms against 61.01 ms during assembly. Warm lock median was 55.97 ms and maximum 145.01 ms. This is visible contention. Keep the coherent snapshot for this local workload, monitor regressions and revisit two-stage assembly with version revalidation if the corpus grows. No provider call ran under this measurement. Practical local review thresholds are a readiness p95 below 100 ms at ten users, no missed claims and zero unexpected errors. Whole-host memory peaks were not measured reliably.
-
-## Offline model envelopes
+## Request size
 
 Each comparison uses identical synthetic content and the actual structured serialization path at Session.ask. The previous product branch offered all otherwise delegated definitions. The new one focuses discovery and revision work. The decision schema, validation and stored authority are retained. Measured shapes use a mix of planner-built inputs, a real scripted revision and synthetic history, patch-stage observations, review packet and reopened objective. Each probe stops at serialization before inference. The screening double returns benign scores. The repeated serialization immediately reuses matching screening context. The output column is requested capacity and input units are estimates.
 
@@ -91,9 +70,4 @@ Each comparison uses identical synthetic content and the actual structured seria
 
 Across twelve shapes, serialized bytes fell from 192000 to 170322 and estimated inputs from 65539 to 58313 with 12880 output units unchanged. The controlled repeats avoided 64 screening chunks. A separate oversized body was rejected before any reservation. For the measured synthesis input, instructions were 5526 bytes, tool definitions 2545, response schema 4555, history 791, objective 43, memory 1619, prior actions 1509 and product state 370. The independent review used 267 instruction bytes and a small synthetic diff. Nested values and wire escaping make category sums non-additive. Larger documents, real diffs or long histories may still overflow. Required context cannot be silently dropped to fit.
 
-The scripted product demonstration used 11 decisions, 9 tools and a separate conservative planner estimate of 241282 input and 13200 output units. The earlier product result remains historical. The campaign preflight regression preserved 66 slots and 120576 reserved units as a conservative estimate. Actual new live requests, metered tokens, real ledger reservations, external writes and expected provider charges were all zero. Billing was not independently verified.
-
-
-## Final regression and teardown
-
-A first expanded run reported 441 passed and one failure. The request log included a raw organization UUID. Removing resource IDs from the HTTP sink and retaining its request correlation fixed the defect without changing the original assertion. Additional checks cover the cache path, login windows, concurrent runs, telemetry correlation and schema revision. The final full run passed 447/447 in 314.02 seconds, including 33 new tests over the 414 baseline. No skip or unexpected failure remained. Fresh project teardown removed its generated credentials with the clean disposable checkout. Post-run inspection found zero containers, networks or volumes for the ros-guard, crm-guard and ros-installed projects and the execution label. The protected synthetic archive and isolated local test receipts remain outside Git.
+For the separate screening comparison, see [verification methods](VERIFICATION_NOTES.md). The [sandbox measurements](DOCKER_VERIFICATION.md#runtime-isolation) describe the execution limits that were exercised.

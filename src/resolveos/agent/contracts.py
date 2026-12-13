@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import Field, model_validator
 
+from resolveos.core.errors import Failure
 from resolveos.memory.contracts import Data, safe
 
 type Classification = Literal[
@@ -131,6 +132,22 @@ class Decision(Data):
         if not self.summary.strip():
             raise ValueError("summary")
         return self
+
+
+def check_claim(d: Decision) -> None:
+    """Roles apply only to this proposal's summary and classification, never across claims."""
+    x = d.action
+    if not isinstance(x, Classify):
+        return
+    if set(d.evidence).intersection(x.contradicts):
+        raise Failure(422, "conflicting_evidence_roles")
+    if len(set(d.evidence)) != len(d.evidence) or len(set(x.contradicts)) != len(x.contradicts):
+        raise Failure(422, "invalid_evidence")
+    if x.certainty == "EVIDENCE_SUPPORTED":
+        if x.contradicts or x.label == "UNKNOWN":
+            raise Failure(422, "needs_review")
+        if not d.evidence:
+            raise Failure(422, "insufficient_evidence")
 
 
 class Answer(Data):

@@ -1,35 +1,16 @@
-# ResolveOS demonstration runbook
+# Local demonstration runbook
 
-Start with the [final local runbook](INSTALLATION.md) and [timed browser demonstration](EVALUATION_GUIDE.md#video-chapters). The commands below remain available for subsystem inspection.
+[Documentation](../README.md) · [Project overview](../../README.md)
 
-For a browser demonstration use [the frontend guide](FRONTEND_GUIDE.md).
-Start the dedicated studio database, restricted API, tracking worker and NiceGUI
-process. Use the four synthetic roles. Keep the preview instance for browser tests.
-The [evaluation inventory](../evaluation/UI_EVALUATION.md) records actual screenshots and measured latency.
+For a quick walkthrough use the [browser guide](BROWSER_GUIDE.md) or `python app.py --videos`. For the [fixed-port browser demo](FRONTEND_GUIDE.md), follow [installation](INSTALLATION.md) and the [video chapters](EVALUATION_GUIDE.md#video-chapters). Use the four synthetic roles in the studio instance. Reserve the preview instance for browser tests.
 
-For reliability checks use [operations](../operations/OPERATIONS.md) to start and inspect the system,
-then run [the guard evaluation](../evaluation/RELIABILITY_EVALUATION.md). Keep the provider
-disabled and use disposable resources for the [recovery drill](../operations/BACKUP_AND_RECOVERY.md).
-The canonical schema head is 0007. Use a private scratch path for Docker
-verification. Never point a retention exercise at shared workspaces.
+For the API exercises below, use a private PowerShell terminal at the root of a trusted checkout. Keep expected results, test fixtures and operator documents out of candidate mounts, retrieval and model input. Inference stays disabled for the standard demonstrations.
 
-For ownership follow [the native worker exercise](../operations/WORKER_OPERATIONS.md)
-after steps 1 and 2. Use an independent synthetic issue. The exercise
-includes actual enrollment, job inspection, human attestation, closure
-and reopening. [Measured results](../evaluation/OWNERSHIP_EVALUATION.md) separate these
-workflow contracts from provider inference and deployment.
+* **Operations.** Check [service health](../operations/OPERATIONS.md) and schema `0007`. Use disposable resources for the [recovery drill](../operations/BACKUP_AND_RECOVERY.md) and private scratch storage for Docker verification.
+* **Ownership.** After steps 1 and 2, follow the [worker exercise](../operations/WORKER_OPERATIONS.md) with an independent synthetic issue. Inspect enrollment, jobs, attestation, closure and reopening.
+* **Product.** After step 1, follow the [PRD workflow](../product/PRD_WORKFLOW.md). Run `uv run --locked --group semantic python -m evaluation_fixtures.product.runner` against the two disposable test servers.
 
-For product work use [the PRD workflow](../product/PRD_WORKFLOW.md) after preparing the
-two disposable test servers in step 1. Run
-`uv run --locked --group semantic python -m evaluation_fixtures.product.runner`.
-Read [the sample result](../evaluation/PRODUCT_EVALUATION.md) separately. Do not provide
-these fixtures to a model. Keep live operation disabled without new authority.
-
-Use a private PowerShell terminal at the root of a trusted checkout. Review the
-[verification record](../evaluation/VERIFICATION_NOTES.md) separately. Keep both files,
-evaluation code and expected results out of retrieval, model inputs and candidate mounts.
-Use synthetic data only. A working local installation needs no provider credential
-for the foundation, memory and controlled verification steps.
+Compare [measured results](../FINAL_EVALUATION.md) with the workflow you exercise.
 
 ## 1. Prepare an independent installation
 
@@ -127,17 +108,16 @@ The operator CLI assumes a trusted identity. Use authenticated HTTP for shared a
 
 ## 3. Optional live access
 
-**The audit campaign has no requests left.** Stop here for live operations unless
-the operator has separately authorized the plan, scope, campaign name, limits and
-a replacement key. Confirm the organization is still Free. Revoke any key shared
-in chat. Set GROQ_API_KEY privately in the ignored .env or through a secret manager.
+**Optional live operation requires separate authorization.** Confirm the Free plan,
+approved synthetic scope, campaign name, limits and credential. Set
+`GROQ_API_KEY` privately in the ignored `.env` or a secret manager.
 Never put secrets in a template. Use the authorized installation and its existing
 .resolve_cache/groq.sqlite3. Do not reset quotas, change ledgers or enable paid fallback.
 
 ```powershell
 $campaign = Read-Host 'Authorized campaign name'
-$calls = [int](../Read-Host 'Authorized total requests including screening and retries')
-$tokens = [int](../Read-Host 'Authorized total reserved tokens')
+$calls = [int](Read-Host 'Authorized total remote requests including hosted screening and retries')
+$tokens = [int](Read-Host 'Authorized total reserved tokens')
 $env:RESOLVEOS_LLM_PROVIDER = 'groq_free'
 $env:RESOLVEOS_LLM_MODEL = 'groq-multi-v1'
 $env:RESOLVEOS_LLM_ORGANIZATION = $org
@@ -185,7 +165,8 @@ uv run --locked --group semantic python -m evaluation_fixtures.agent.live --pref
 if ($LASTEXITCODE) { throw 'Insufficient repair capacity. Stop without starting a live run.' }
 ```
 
-The [minimum envelope](../intelligence/MULTI_MODEL.md) is 66 slots and 120,576 units.
+The default [hosted minimum](../intelligence/MULTI_MODEL.md#campaign-protection) is 66 slots and 120,576 units.
+For [local screening](../intelligence/LLM_CONFIGURATION.md#local-prompt-guard), use the application preview with the validated backend and the current allocations.
 Capacity available is a local estimate, never authorization. For an
 exhausted campaign stop until separate authorization and adequate daily
 capacity both exist. For a minute limit recheck only after the indicated
@@ -315,8 +296,8 @@ It cannot replace the primary patch author or authorize self-review.
 
 ## 7. Human review and external delivery
 
-Default mode is preview. The audit has no authorized publication target.
-For a future authorized run, first configure a dedicated approved export
+Default mode is preview. No destination is preauthorized.
+For a separately approved run, first configure a dedicated approved export
 and exact base commit per [GitHub integration](../operations/GITHUB_INTEGRATION.md).
 Provide the scoped token only to the publication operator. Review the exact
 patch, evidence, model review, risks, destination and outgoing title and body.

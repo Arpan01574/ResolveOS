@@ -1,18 +1,19 @@
 <div align="center">
   <img src="src/resolveos/ui/mark.svg" width="58" alt="">
   <h1>ResolveOS</h1>
-  <p><strong>An autonomous AI agent for product and engineering teams.</strong><br>
+  <p><strong>AI-assisted issue investigation for product and engineering teams.</strong><br>
   Investigate unclear requests, test proposed fixes and track decisions through delivery.</p>
   <p>
     <a href="#quick-start"><img src="docs/assets/badges/python.svg" alt="Python 3.12"></a>
-    <a href="src/resolveos/main.py"><img src="docs/assets/badges/fastapi.svg" alt="FastAPI backend"></a>
+    <a href="src/resolveos/main.py"><img src="docs/assets/badges/fastapi.svg" alt="Backend: FastAPI"></a>
+    <a href="src/resolveos/ui/__main__.py"><img src="docs/assets/badges/nicegui.svg" alt="Frontend: NiceGUI"></a>
     <a href="src/resolveos/domain/schemas.py"><img src="docs/assets/badges/pydantic.svg" alt="Pydantic validation"></a>
-    <a href="docs/architecture/MEMORY_ARCHITECTURE.md"><img src="docs/assets/badges/database.svg" alt="PostgreSQL with pgvector"></a>
-    <a href="docs/security/SANDBOX.md"><img src="docs/assets/badges/docker.svg" alt="Docker sandbox"></a><br>
+    <a href="docs/architecture/MEMORY_ARCHITECTURE.md"><img src="docs/assets/badges/database.svg" alt="PostgreSQL with pgvector"></a><br>
+    <a href="docs/security/SANDBOX.md"><img src="docs/assets/badges/docker.svg" alt="Docker sandbox"></a>
     <a href="docs/architecture/AGENT_ARCHITECTURE.md"><img src="docs/assets/badges/langgraph.svg" alt="LangGraph workflows"></a>
     <a href="docs/engineering/RETRIEVAL.md#local-provider"><img src="docs/assets/badges/minilm.svg" alt="MiniLM embeddings"></a>
     <a href="docs/intelligence/LLM_CONFIGURATION.md#groq-readiness-and-accounting"><img src="docs/assets/badges/groq.svg" alt="Optional inference with the Groq API"></a>
-    <a href="docs/results/layout-regression.json"><img src="docs/assets/badges/status.svg" alt="Recorded local regression, 502 passed"></a>
+    <a href="docs/results/summary.json"><img src="docs/assets/badges/status.svg" alt="Recorded local regression, 538 passed"></a>
   </p>
   <p>
     <a href="#demo-videos">Demo</a> ·
@@ -30,17 +31,40 @@
 
 ## Demo videos
 
-<p align="center">
-  <a href="docs/assets/demo/ResolveOS-demo.webm"><strong>▶&nbsp;Full&nbsp;product&nbsp;tour&nbsp;·&nbsp;5:09</strong></a>
-  &nbsp;&nbsp;
-  <a href="docs/assets/demo/ResolveOS-intake.webm"><strong>▶&nbsp;Intake&nbsp;and&nbsp;assignment&nbsp;·&nbsp;0:44</strong></a>
-</p>
+### Product walkthrough
 
-[![Open the product tour. ResolveCore asks which reporting period to compare and offers to save a partial answer.](docs/assets/screenshots/clarification.png)](docs/assets/demo/ResolveOS-demo.webm)
+**1:05** · Two supplied fixes go through the same Docker checks. The first misses pending and refunded payments. The second passes all eight checks. A separate productivity request shows how an approved requirement becomes engineering tickets.
 
-**Watch the retry.** At **1:00** the first patch fails two checks. At **1:21** the workflow records why. At **1:35** compare the second patch with its test results.
+<video controls playsinline preload="none" width="1088" poster="docs/assets/screenshots/overview.png" src="docs/assets/demo/ResolveOS-demo.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/screenshots/overview.png">
+    <img src="docs/assets/demo/ResolveOS-demo.webp" width="1088" alt="ResolveOS compares two repair attempts, then follows a requirement through review to dependent tickets">
+  </picture>
+</video>
 
-[All chapters](docs/guides/EVALUATION_GUIDE.md#video-chapters) · Both recordings are silent and use synthetic accounts and recorded decisions. Download the WebM if GitHub shows a file page.
+### Intake and assignment
+
+**0:55** · A customer reports two different collection totals. An administrator assigns the issue and records why. The engineer opens the same conversation with the original figures intact.
+
+<video controls playsinline preload="none" width="1088" poster="docs/assets/screenshots/report.png" src="docs/assets/demo/ResolveOS-intake.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/screenshots/report.png">
+    <img src="docs/assets/demo/ResolveOS-intake.webp" width="1088" alt="A requester enters the report, an administrator assigns it and the engineer reads the saved conversation">
+  </picture>
+</video>
+
+### Evidence, decisions and follow-up
+
+ResolveOS asks for the missing reporting period, explains a calling restriction and flags conflicting access requirements. Follow the evidence back to its source, see why a passing check still needs requester confirmation, then follow a reminder to the blocked ticket and inspect the worker queue.
+
+<video controls playsinline preload="none" width="1088" poster="docs/assets/screenshots/advanced.png" src="docs/assets/demo/ResolveOS-advanced.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/screenshots/advanced.png">
+    <img src="docs/assets/demo/ResolveOS-advanced.webp" width="1088" alt="A clarification, calling policy decision, stakeholder disagreement, handbook search, delivery check and background job queue in ResolveOS">
+  </picture>
+</video>
+
+All three recordings use synthetic accounts with model replies paused. The decisions shown were recorded earlier. The third recording saves a new answer and processes two local jobs in an isolated copy.
 
 ## Product tour
 
@@ -55,11 +79,15 @@ An operations lead can report this without knowing which query to check. Resolve
 | [![ResolveOS sign-in screen with empty email and password fields](docs/assets/screenshots/login.png)](docs/assets/screenshots/login.png) | [![Administrator overview showing pending reviews and recent issues](docs/assets/screenshots/overview.png)](docs/assets/screenshots/overview.png) |
 | A team member signs in to a role-specific workspace. | **Needs attention** separates questions, reviews and decisions from recent activity. |
 
-A reporter selects **New issue** and [describes the problem](docs/assets/screenshots/report.png) in their own words. An administrator [assigns an owner](docs/assets/screenshots/assigned.png). The [timeline](docs/assets/screenshots/timeline.png) keeps the investigation visible across sessions.
+### From customer to engineer
+
+The [requester describes the problem](docs/assets/screenshots/report.png). An administrator [assigns an owner](docs/assets/screenshots/owner.png) and records a reason. The engineer opens [the same conversation](docs/assets/screenshots/assigned.png) with the original report intact.
+
+The intake demo runs with model replies paused. In a separate recorded investigation, ResolveCore [asks which reporting period to compare](docs/assets/screenshots/clarification.png) and accepts a partial answer. The [timeline](docs/assets/screenshots/timeline.png) preserves the steps for the next reviewer.
 
 ### Inspect a proposed repair
 
-The [live investigation](#live-investigation) found a **₹30,000 gap** and stopped before diagnosis. These screens show a separate controlled exercise in which Docker tested two supplied edits against the same defect.
+The [live investigation](#live-investigation) confirmed a **₹30,000 discrepancy** and handed the issue to engineering. These screens show a separate controlled exercise in which Docker tested two supplied edits against the same defect.
 
 | [Engineering investigation](docs/assets/screenshots/investigation.png) | [Patch and verification](docs/assets/screenshots/verified-diff.png) |
 |:---:|:---:|
@@ -71,28 +99,25 @@ The [live investigation](#live-investigation) found a **₹30,000 gap** and stop
 | [Product requirements](docs/assets/screenshots/prd.png) | [Stakeholder conflict](docs/assets/screenshots/conflict.png) |
 |:---:|:---:|
 | [![Product requirements document for reducing manual reporting work](docs/assets/screenshots/prd.png)](docs/assets/screenshots/prd.png) | [![Two stakeholders requesting different customer export permissions](docs/assets/screenshots/conflict.png)](docs/assets/screenshots/conflict.png) |
-| “We need AI” becomes a measurable goal to reduce manual reporting. Compare [document revisions](docs/assets/screenshots/revisions.png) before approval. | Operations wants all customers in an export. Security wants only assigned customers. Both positions remain visible until an authorized person resolves the conflict. |
+| “We need AI” becomes a measurable goal to reduce manual reporting. Reviewers can compare [document revisions](docs/assets/screenshots/revisions.png). | One stakeholder requests access to all customers. Another would limit the export to assigned customers. Approval pauses until an authorized reviewer resolves the conflict. |
 
-<details>
-<summary><strong>Follow the work through approval, delivery and mobile review</strong></summary>
+### Follow the work through approval, delivery and mobile review
 
-| [Ownership and blockers](docs/assets/screenshots/tracking.png) | [Mobile approval](docs/assets/screenshots/mobile-approval.png) |
-|:---:|:---:|
-| [![Assigned work and a dependent ticket waiting for its prerequisite](docs/assets/screenshots/tracking.png)](docs/assets/screenshots/tracking.png) | <a href="docs/assets/screenshots/mobile-approval.png"><img src="docs/assets/screenshots/mobile-approval.png" width="160" alt="Mobile approval form asking for a decision and rationale"></a> |
-| The worker tracks dependencies and sends [reminders](docs/assets/screenshots/notifications.png). The owner records delivery evidence and asks the reporter to validate it. | A reviewer can inspect the request and record a reason. The server rejects a decision if the underlying revision changes. |
+| [Ownership and blockers](docs/assets/screenshots/tracking.png) | [Delivery validation](docs/assets/screenshots/delivery.png) | [Mobile review](docs/assets/screenshots/mobile-approval.png) |
+|:---:|:---:|:---:|
+| [![Assigned work with a dependent ticket waiting for its prerequisite](docs/assets/screenshots/tracking.png)](docs/assets/screenshots/tracking.png) | [![Delivery evidence and acceptance criteria with closure blocked until the requester confirms](docs/assets/screenshots/delivery.png)](docs/assets/screenshots/delivery.png) | <a href="docs/assets/screenshots/mobile-approval.png"><img src="docs/assets/screenshots/mobile-approval.png" width="108" alt="An open approval dialog names the revision and asks the reviewer for a reason"></a> |
+| A test ticket waits for its prerequisite. The worker sends [follow-up reminders](docs/assets/screenshots/notifications.png). | The owner records delivery evidence. Closure waits for the requester to confirm the outcome. | Approval applies to the exact revision shown. |
 
-[Approvals inbox](docs/assets/screenshots/approvals.png) · [Mobile overview](docs/assets/screenshots/mobile-overview.png) · [Knowledge and evidence](docs/assets/screenshots/knowledge.png) · [Evaluation dashboard](docs/assets/screenshots/dashboard_linked_recovery.png)
-
-</details>
+[Approvals inbox](docs/assets/screenshots/approvals.png) · [Mobile overview](docs/assets/screenshots/mobile-overview.png) · [Knowledge and evidence](docs/assets/screenshots/knowledge.png)
 
 ## Tech stack
 
 | Where it runs | Technology | Why ResolveOS uses it |
 |---|---|---|
-| [Browser workspace](src/resolveos/ui) | NiceGUI, HTTPX | Present role-specific views and send actions through the authenticated API. |
+| [Frontend](src/resolveos/ui) | NiceGUI, HTTPX | Present role-specific views and send actions through the authenticated API. |
 | [Backend](src/resolveos/api) | Python 3.12, FastAPI, Uvicorn, Pydantic | Validate requests and structured decisions before services act on them. |
 | [Agent orchestration](src/resolveos/agent) | LangGraph, PostgreSQL checkpoints | Pause for a human answer and resume the same investigation with its earlier context. |
-| [Model gateway](src/resolveos/agent/routing.py) | Optional Groq inference, five model roles | Route simple and complex decisions separately and reserve capacity for safety and verification. |
+| [Model gateway](src/resolveos/agent/routing.py) | Four Groq models and local or hosted screening | Route simple and complex decisions separately and reserve capacity for safety and verification. |
 | [Memory and search](src/resolveos/memory) | MiniLM, ONNX Runtime, pgvector | Find related reports even when the wording differs, alongside exact text matches. |
 | [Persistence](src/resolveos/persistence) | PostgreSQL 17, SQLAlchemy, asyncpg, Alembic | Keep issues, revisions and audit events consistent as the database schema evolves. |
 | [Identity and access](src/resolveos/auth) | Argon2, PyJWT, scoped permissions | Protect passwords and check the caller’s role, organization and access to the issue. |
@@ -133,10 +158,10 @@ Each row links a paper to the code it inspired and a result from a synthetic Res
 
 | Paper | In the code | What we observed |
 |---|---|---|
-| [CLAM](https://arxiv.org/abs/2212.07769) | [Check before asking](src/resolveos/agent/gates.py#L209-L239) | The [scripted run](docs/FINAL_EVALUATION.md#classification-clarification-and-evidence) blocked a repeat question and recovered the answer. |
-| [MemGPT](https://arxiv.org/abs/2310.08560) | [Prioritize essential context](src/resolveos/memory/context.py#L111-L154) | [Compaction](docs/FINAL_EVALUATION.md#memory-and-comparisons) kept all six required entries. Other details remained retrievable. |
-| [ReAct](https://arxiv.org/abs/2210.03629) | [Plan from tool results](src/resolveos/agent/planner.py#L77-L97) | Two [live CRM reads](#live-investigation) exposed a ₹30,000 gap. The cause remained unverified. |
-| [Reflexion](https://arxiv.org/abs/2303.11366) | [Record a lesson before retrying](src/resolveos/agent/gates.py#L319-L341) | The [controlled retry](docs/results/layout-protected.json) passed after one reflection. Both edits came from fixtures. |
+| [CLAM](https://arxiv.org/abs/2212.07769) | [Check before asking](src/resolveos/agent/gates.py#L238-L306) | The [scripted run](docs/evaluation/AGENT_EVALUATION.md#contract-measurements) blocked a repeat question and recovered the answer. |
+| [MemGPT](https://arxiv.org/abs/2310.08560) | [Prioritize essential context](src/resolveos/memory/context.py#L111-L154) | [Compaction](docs/evaluation/MEMORY_EVALUATION.md#demonstration-checks) kept all six required entries. Other details remained retrievable. |
+| [ReAct](https://arxiv.org/abs/2210.03629) | [Plan from tool results](src/resolveos/agent/planner.py#L239-L261) | Two [live CRM reads](#live-investigation) exposed a ₹30,000 gap. The cause remained unverified. |
+| [Reflexion](https://arxiv.org/abs/2303.11366) | [Record a lesson before retrying](src/resolveos/agent/gates.py#L388-L410) | The [controlled retry](docs/evaluation/ENGINEERING_EVALUATION.md#protected-workflows) passed after one reflection. Both edits came from fixtures. |
 | [SWE-bench](https://arxiv.org/abs/2310.06770) | [Track fixes and regressions](src/resolveos/engineering/verification.py#L85-L94) | The [reference patch](docs/FINAL_EVALUATION.md#engineering-and-recovery) fixed three failing checks and kept five passing. |
 
 ## Architecture
@@ -178,8 +203,7 @@ flowchart TD
 | [ResolveBench](docs/FINAL_EVALUATION.md) | Runs operator-only evaluations and separates observations by evidence type. | [Runner](evaluation_fixtures/final) |
 | [CollectCRM](docs/engineering/CRM.md) | Supplies synthetic business data, approved policy and two intentional defects. | [Application](sample_crm) |
 
-<details>
-<summary><strong>Which models run, and when?</strong></summary>
+### Which models run, and when?
 
 The [Groq router](src/resolveos/agent/routing.py) selects a model per task. One issue can use several roles. The offline demo makes zero provider calls.
 
@@ -189,17 +213,15 @@ The [Groq router](src/resolveos/agent/routing.py) selects a model per task. One 
 | Complex reasoning | `openai/gpt-oss-120b` | Plan an investigation, handle escalation or propose an edit. |
 | Independent verification | `qwen/qwen3.8-27b` | Compare a claim with its cited evidence and flag contradictions. |
 | Safety review | `openai/gpt-oss-safeguard-20b` | Assess whether a proposed action is safe. |
-| Input screening | `meta-llama/llama-prompt-guard-2-86m` | Screen untrusted text for prompt injection. |
+| Input screening | Llama Prompt Guard 2 86M | Screen untrusted text [locally on CPU or through Groq](docs/intelligence/LLM_CONFIGURATION.md#local-prompt-guard). |
 
 The gateway validates outputs, limits retries and reserves capacity before dispatch. Publishing code requires separate authority.
 
 [Model policy](docs/intelligence/MULTI_MODEL.md) · [Provider configuration](docs/intelligence/LLM_CONFIGURATION.md)
 
-</details>
-
 ## Five scenarios
 
-These [controlled demonstrations](docs/FINAL_EVALUATION.md#five-mandatory-cases) use synthetic users and scripted decisions.
+These [controlled demonstrations](docs/product/REQUIREMENTS.md) use synthetic users and scripted decisions.
 
 | Request or failure | What the system checked | Observed outcome |
 |---|---|---|
@@ -211,17 +233,16 @@ These [controlled demonstrations](docs/FINAL_EVALUATION.md#five-mandatory-cases)
 
 ## Evaluation
 
-These suites overlap. Read each result separately.
+The [recorded results](docs/FINAL_EVALUATION.md) separate local software tests, controlled scenarios and live inference. The suites overlap.
 
-| Evidence | Observed result | What it measures |
+| What ran | Observed result | Scope |
 |---|---|---|
-| [Regression](docs/results/layout-regression.json) | **502 passed · 0 failed · 0 skipped** in 320.843 s | Full local software suite, zero provider requests |
-| [Retrieval](docs/engineering/RETRIEVAL.md) | Recall@3 of 0.6167 lexical, 0.9167 semantic and 0.9167 hybrid | Same [20 questions](docs/FINAL_EVALUATION.md#memory-and-comparisons). A separate 12-query automatic search hit 12/12. |
-| [Agent contracts](docs/FINAL_EVALUATION.md#classification-clarification-and-evidence) | 24 scenarios, 28 successful tool calls in 29 attempts | One deliberate failure. Seven of seven committed citations met the fixture criteria. |
-| [Engineering, product and ownership](docs/results/closure.json) | 52, 24 and 25 checks respectively | Controlled proposals with persisted state |
-| [Guardrails](docs/evaluation/RELIABILITY_EVALUATION.md) | 119 focused checks, 39 registered tools | Bounded local security and reliability exercises |
-| [Docker rerun](docs/results/layout-protected.json) | Aggregation **5/8 → 6/8 → 8/8** · Midnight boundary **5/6 → 6/6** | Seven standalone and seven engineering executions. All three workflows reached review. |
-| [Browser](docs/evaluation/UI_EVALUATION.md) | 12 journeys, 50 captures, five viewport sizes | Chrome on Windows, including permissions and reopening |
+| [Local regression](docs/results/summary.json) | **538 passed · 0 failed · 0 skipped** | 324.57 seconds with inference disabled |
+| [Workflow tests](docs/FINAL_EVALUATION.md#product-and-ownership) | **7/7 passed** | Real services and scripted decisions across six tests |
+| [Docker verification](docs/FINAL_EVALUATION.md#engineering-and-recovery) | Aggregation **5/8 → 6/8 → 8/8** · Date boundary **5/6 → 6/6** | Defective baselines, supplied edits and regression controls |
+| [Retrieval](docs/FINAL_EVALUATION.md#memory-and-comparisons) | Recall@3 **0.62 → 0.92** | Lexical versus hybrid search across 20 synthetic questions |
+| [Decision contracts](docs/evaluation/AGENT_EVALUATION.md) | 24 scenarios · 28 successful tool calls in 29 attempts | One deliberate failure tested recovery |
+
 
 ### Live investigation
 
@@ -233,43 +254,43 @@ After clarifying the metric, reporting period and affected agents, the worker ca
 | Audit total across two settled payments | ₹120,000 |
 | Failed payment in the breakdown | ₹30,000 |
 
-The figures explain the difference in totals. They leave the code-level cause unverified. Qwen returned `json_validate_failed` twice during the [initial investigation](docs/FINAL_EVALUATION.md). In [linked recovery](docs/results/dashboard_linked_recovery.json), separate verifier controls accepted a supported claim and rejected a contradiction. The two reads matched again. The 20B model proposed an ambiguous classification, and the daily quota guard blocked escalation to 120B.
+ResolveOS [classified the discrepancy as a bug](docs/FINAL_EVALUATION.md#accepted-dashboard-decision). Qwen independently checked the evidence and the handoff to engineering. The model traced the report into the collection aggregator and related functions. A request exceeded the configured size limit before the model proposed a fix. **The live issue remains open.**
 
-**No live patch, independent patch approval, external pull request or business closure followed.** [Acceptance register](docs/evaluation/ACCEPTANCE.md)
-
-<details>
-<summary><strong>Provider usage and latency</strong></summary>
-
-| Provider measurement | Requests | Known input / output tokens | Aggregate request time |
-|---|---:|---:|---:|
-| Initial investigation including catalog check | 17 | 16,194 / 926 | 8.125 s for model requests |
-| Follow-up including verifier controls | 11 | 5,058 / 260 | 4.016 s |
-
-Three responses lacked usage data. Paid fallback stayed disabled. No invoice was observed. In a separate [controlled trace](docs/FINAL_EVALUATION.md#memory-and-comparisons), shared references reduced serialized context from 569,837 to 343,899 bytes. Token savings remain unmeasured.
-
-</details>
 
 ## Quick start
 
 **No API key is required for the demo.** You can submit a report, assign an owner, review past investigations and inspect Docker results. The demo saves replies with live inference paused. To provision a new team without sample histories, follow the [API guide](docs/guides/DEMO_RUNBOOK.md).
 
+**Already set up Studio?** Start Docker Desktop, open [app.py](app.py) in VS Code and click **Run Python File**. You can also run `python app.py` from the project root. The launcher selects the project environment and opens the dashboard in Chrome as the local synthetic administrator. Close the Studio window to stop the temporary API and UI.
+
+**Switch roles** with `python app.py --role requester`, `--role engineer` or `--role stakeholder`. Use `python app.py --login` for manual sign-in. The [browser guide](docs/guides/BROWSER_GUIDE.md) covers all six local accounts, account boundaries and each step of the handoff.
+
+For the [guided tour](docs/guides/INSTALLATION.md#present-the-existing-studio), run `python app.py --tour` or double-click [Show-ResolveOS.cmd](scripts/Show-ResolveOS.cmd). Compare the two engineering attempts, inspect the requirement revisions and follow the ticket dependency.
+
 **Prerequisites** · Git, uv, Python 3.12 and Docker with Linux containers and Compose v2. Browser checks use Chrome. The commands below use Windows PowerShell. Start in a new directory with unused ports and a trusted repository path, bundle or approved clone URL. The first install downloads dependencies, images and pinned embedding files.
+
+<details>
+<summary><strong>Show quick start commands</strong></summary>
 
 ```powershell
 $source = Read-Host 'Repository path, bundle or URL'
 git clone "$source" ResolveOS
 Set-Location ResolveOS
-uv sync --locked --all-groups --python 3.12
+uv sync --locked --group semantic --group ui --group browser --python 3.12
 $py = '.\.venv\Scripts\python.exe'
 & $py scripts/dev_env.py
 & $py scripts/crm_env.py
 & $py -m resolveos.memory prepare
 ```
 
+</details>
+
 The setup scripts create private `.env` and `.env.crm` files once. Leave the [names-only template](.env.example) blank. **Seed only new databases.** Stop if a command fails.
 
+### Start PostgreSQL, migrate both applications and open the workspace
+
 <details>
-<summary><strong>Start PostgreSQL, migrate both applications and open the workspace</strong></summary>
+<summary><strong>Show database, migration and startup commands</strong></summary>
 
 ```powershell
 $crm = @('compose','-p','crm-demo','--env-file','.env.crm','-f','compose.crm.yaml')
@@ -285,7 +306,7 @@ docker @crm up -d --wait crm
 & $py -m evaluation_fixtures.ui.operator create-demo --instance studio
 ```
 
-The operator provisions a separate synthetic database and local accounts. Allow several minutes for the protected Docker exercises. Run **one command per terminal** from the project root.
+The operator provisions a separate synthetic database and local accounts. Allow several minutes for the protected Docker exercises. Once setup finishes, run `python app.py` to open Studio. To include the background worker and use the fixed ports below, run **one command per terminal** from the project root.
 
 ```powershell
 .\.venv\Scripts\python.exe -m evaluation_fixtures.ui.operator api --instance studio
@@ -293,12 +314,14 @@ The operator provisions a separate synthetic database and local accounts. Allow 
 .\.venv\Scripts\python.exe -m resolveos.ui --demo
 ```
 
-Check [API readiness](http://127.0.0.1:8000/health/ready) and [CRM readiness](http://127.0.0.1:8100/health/ready). Open [ResolveOS](http://127.0.0.1:8080) and sign in using the `admin` entry in `.local-tools/ui/studio/accounts.json`. Keep the account file private. The [runbook](docs/guides/INSTALLATION.md) covers other roles, alternate ports and restart without reseeding.
-
 </details>
 
+For the three-terminal setup, check [API readiness](http://127.0.0.1:8000/health/ready) and [CRM readiness](http://127.0.0.1:8100/health/ready). Open [ResolveOS](http://127.0.0.1:8080) and sign in using the `admin` entry in `.local-tools/ui/studio/accounts.json`. Keep the account file private. The [runbook](docs/guides/INSTALLATION.md) covers other roles, alternate ports and restart without reseeding.
+
+### Run tests and troubleshoot setup
+
 <details>
-<summary><strong>Run tests and troubleshoot setup</strong></summary>
+<summary><strong>Show test commands and troubleshooting tips</strong></summary>
 
 Use the same PowerShell session that defined `$py` and `$crm` above. Test databases must be disposable. Keep Docker running for protected evaluation.
 
@@ -315,22 +338,24 @@ $env:RESOLVEOS_ARTIFACTS = Join-Path (Get-Location) "$run/receipts"
 * Missing model files? Retry the pinned prepare command and check its digest. Stop protected work if Docker is unavailable. Never execute a candidate directly on the host.
 * On Linux and macOS, use `.venv/bin/python`, the equivalent shell syntax and a Linux Docker engine. The complete desktop sequence was exercised on Windows. Other desktop platforms remain unverified.
 
-[Contract and browser suites](docs/guides/INSTALLATION.md#verification) · [Quality checks](docs/engineering/DEVELOPMENT.md#checks)
-
 </details>
+
+[Contract and browser suites](docs/guides/INSTALLATION.md#verification) · [Quality checks](docs/engineering/DEVELOPMENT.md#checks)
 
 ## Repository structure
 
 ```text
 ResolveOS/
+├── app.py               Local dashboard, role selector, guided tour and videos
 ├── src/resolveos/       API, browser, agent, memory, engineering, product and worker
 ├── sample_crm/          Synthetic CRM, business policy and its own migrations
 ├── migrations/          ResolveOS database revisions
-├── scripts/             Private configuration generators
+├── scripts/             Local configuration generators and guided tour launcher
 ├── tests/               Service, integration and boundary checks
 ├── evaluation_fixtures/ Operator suites, scenarios and protected verifier
 ├── docs/
 │   ├── README.md        Documentation index, project status and open work
+│   ├── FINAL_EVALUATION.md  Recorded results
 │   ├── guides/          Installation, demos and evaluator walkthrough
 │   ├── architecture/    System design and component boundaries
 │   ├── engineering/     Development, retrieval, repair and CRM workflows
@@ -338,8 +363,8 @@ ResolveOS/
 │   ├── product/         Requirements, governance and interface design
 │   ├── security/        Threat model, sandbox and retention
 │   ├── operations/      Workers, backup, recovery and GitHub integration
-│   ├── evaluation/      Acceptance, traceability and component evaluations
-│   ├── results/         Machine-readable evidence
+│   ├── evaluation/      Test coverage and verification methods
+│   ├── results/         Aggregate measurements
 │   └── assets/          Screenshots, videos and badges
 ├── .github/workflows/   CI definitions
 ├── compose*.yaml        Application, CRM and isolated test services
@@ -360,7 +385,7 @@ The current deployment assumes a trusted local host, operator and Docker daemon.
 
 | For | Start here |
 |---|---|
-| Evaluators | [Five scenarios](#five-scenarios) · [Deliverables and video](docs/guides/EVALUATION_GUIDE.md) · [Requirement matrix](docs/evaluation/TRACEABILITY.md) · [Results](docs/FINAL_EVALUATION.md) |
+| Evaluators | [Five scenarios](#five-scenarios) · [Demo chapters](docs/guides/EVALUATION_GUIDE.md) · [Test map](docs/evaluation/TRACEABILITY.md) · [Results](docs/FINAL_EVALUATION.md) |
 | Engineers | [System design](docs/architecture/ARCHITECTURE.md) · [Development](docs/engineering/DEVELOPMENT.md) · [Repair workflow](docs/engineering/REPAIR_WORKFLOW.md) · [Sandbox](docs/security/SANDBOX.md) |
 | Product teams | [Requirements and PRDs](docs/product/PRD_WORKFLOW.md) · [Approvals](docs/product/PRODUCT_GOVERNANCE.md) · [Issue lifecycle](docs/product/ISSUE_LIFECYCLE.md) |
 | Operators | [Install](docs/guides/INSTALLATION.md) · [Operations](docs/operations/OPERATIONS.md) · [Workers](docs/operations/WORKER_OPERATIONS.md) · [Recovery](docs/operations/BACKUP_AND_RECOVERY.md) |

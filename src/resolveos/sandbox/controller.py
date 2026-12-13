@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, Field
 
 from .docker import Docker, Infrastructure
+from .outcome import Reading, ReportScope
 from .profiles import SUITES, execute, parse, pin
 from .workspace import EXPORT, Workspace, atomic, bounded, capacity, root, safe
 
@@ -32,6 +33,7 @@ class Result(BaseModel):
     finished_at: datetime | None = None
     duration_ms: int = 0
     container_exit_code: int | None = None
+    business: Reading | None = Field(default=None, exclude_if=lambda v: v is None)
     checks: dict[str, bool] = Field(default_factory=dict)
     tests_passed: int = 0
     tests_failed: int = 0
@@ -128,6 +130,7 @@ def run(
     *,
     operation: UUID | None = None,
     expected: str | None = None,
+    delivery: ReportScope | None = None,
 ) -> Result:
     with exclusive():
         ws = Workspace.load(wid)
@@ -171,8 +174,13 @@ def run(
                 with path.open("x", encoding="utf-8", newline="\n") as f:
                     f.write(ws.files[name])
                 path.chmod(0o644)
+            readings: list[Reading] = []
+            if delivery and (not operation or not expected):
+                raise Infrastructure("unbound_delivery")
             output = (
-                execute(docker, source, suite, result.images)
+                execute(docker, source, suite, result.images, delivery=delivery, readings=readings)
+                if delivery
+                else execute(docker, source, suite, result.images)
                 if operation
                 else execute(docker, source, suite)
             )
@@ -186,6 +194,11 @@ def run(
             result.tests_passed = sum(result.checks.values())
             result.tests_failed = len(result.checks) - result.tests_passed
             result.status = "FAILED" if result.tests_failed else "PASSED"
+            if delivery:
+                if len(readings) != 1:
+                    raise Infrastructure("missing_business_observation")
+                result.business = readings[0]
+                result.persist(folder)
         except TimeoutError:
             if suite == "timeout_probe" and not docker.probe_running:
                 result.status = "INFRASTRUCTURE_ERROR"

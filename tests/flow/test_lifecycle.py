@@ -221,3 +221,51 @@ async def test_duplicates_and_recurrence(ctx, stores, database):
         replace(other, user_id=ctx.users["peer"].id), "respond", outcome="RESOLVED", **identity
     )
     assert (await view(other, "validation"))["can_close"]
+
+
+async def test_lesson_reuse_is_scoped_reviewed_and_revocable(ctx, stores):
+    from evaluation_fixtures.flow.fixture import report
+    from resolveos.flow.history import current, lookup
+    from resolveos.memory.store import Store
+
+    original = stores()
+    await enroll(ctx, original)
+    closed = await close(stores)
+    doc = (await command(original, "promote", **closed))["document"]
+    future = await report(ctx, "How do we reconcile the February totals?")
+    await enroll(ctx, future, "admin")
+
+    def principal(role):
+        return Store(ctx.db, ctx.org.id, ctx.users[role].id, future.issue_id)
+
+    async def find(store, query="February"):
+        async with store.transaction("authorized_lookup") as u:
+            return await lookup(
+                u, MemoryManager(store), Query(tier="archive", mode="lexical", query=query)
+            )
+
+    binding = dict(source=original.issue_id, document=doc)
+    assert not await find(future)
+    with pytest.raises(Failure):
+        await command(principal("engineer"), "use_history", **binding)
+    with pytest.raises(Failure):
+        await command(future, "use_history", **(binding | {"source": uuid4()}))
+    await command(future, "use_history", **binding)
+    assert (await find(principal("engineer")))[0].parent == doc
+    assert not await find(future, "unrelatedoceanography")
+    assert not await find(principal("owner")) and not await find(principal("stake"))
+    assert not (
+        await MemoryManager(future).search(Query(tier="archive", mode="exact", query=str(doc)))
+    ).hits
+    hits = [{"parent": str(doc), "historical_source": str(original.issue_id)}]
+    async with future.transaction("authorized_lookup") as u:
+        assert await current(u, hits)
+    await command(future, "withdraw_history", **binding)
+    assert not await find(future)
+    async with future.transaction("authorized_lookup") as u:
+        assert not await current(u, hits)
+    await command(future, "use_history", **binding)
+    await command(stores("owner"), "reopen")
+    assert not await find(future)
+    with pytest.raises(Failure):
+        await command(future, "use_history", **binding)

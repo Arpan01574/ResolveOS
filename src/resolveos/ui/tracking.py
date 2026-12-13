@@ -112,6 +112,47 @@ def validation(
             )
             for reason in report["blocking_reasons"]:
                 label(human(reason), "dim")
+        if report.get("target") and not report.get("delivery"):
+            label("Pending validation target · " + short(report["target"]), "strong")
+            artifact = (report.get("definition") or {}).get("artifact")
+            if artifact:
+                label("Approved candidate · " + artifact, "prose")
+                label(
+                    "The responsible operator must run the approved digest in isolated delivery before staff validation.",
+                    "dim",
+                )
+        if report.get("measurement"):
+            fold(
+                "Observed report and regression checks before sandbox cleanup",
+                report["measurement"],
+            )
+            if responsible and i["status"] == "DELIVERED" and not report.get("verification"):
+                measured = report["measurement"]
+                label(
+                    "Review the measured totals and protected checks for this delivery.", "strong"
+                )
+                for result, title in (
+                    ("PASSED", "Confirm delivery checks"),
+                    ("FAILED", "Report delivery failure"),
+                ):
+                    if result == "PASSED" and measured.get("matched") is not True:
+                        label("The original comparison still differs. A pass is blocked.", "warn")
+                        continue
+                    button(
+                        title,
+                        partial(
+                            decision,
+                            api,
+                            path,
+                            title,
+                            f"Record staff validation for {report['receipt']['environment']}. Requester confirmation is a separate step.",
+                            dict(
+                                action="validate_delivery",
+                                binding=report["binding"],
+                                outcome=result,
+                            ),
+                        ),
+                    )
         if report.get("definition"):
             fold("Expected outcome & acceptance criteria", report["definition"])
             fold("Delivery receipt", report.get("receipt"))
@@ -204,8 +245,116 @@ async def tracking(api: API, i: Data) -> None:
         report, history = await asyncio.gather(
             api.fetch(path, view="validation"), api.fetch(root + "/messages", limit=1)
         )
-        if report["binding"] or i["status"] == "CLOSED":
+        if report.get("target") or report["binding"] or i["status"] == "CLOSED":
             validation(api, path, i, report, history["items"][0]["content"], responsible)
+        elif responsible and active and i.get("repair"):
+            packet = await api.fetch(root + "/agent/runs/" + i["repair"] + "/engineering")
+            publication = packet.get("publication") or {}
+            if (
+                publication.get("status") in {"APPROVE", "PUBLISHED"}
+                and packet["attempts"][-1]["verified"]
+            ):
+                proof = publication["review"]["material"]["packet"]
+                spec = proof["specification"]
+                with box("panel"):
+                    head("Prepare isolated delivery")
+                    label(spec["observed"], "prose")
+                    label(spec["expected"], "prose")
+                    label(spec["scope"], "dim")
+                    label(proof["candidate_digest"], "mono")
+                    button(
+                        "Bind delivery target",
+                        partial(
+                            decision,
+                            api,
+                            path,
+                            "Bind delivery target",
+                            "Bind this approval to the displayed report scope. The operator must then execute the isolated Docker delivery.",
+                            dict(
+                                action="target",
+                                kind="REPAIR",
+                                verification=proof["verification"],
+                                expected=spec["expected"],
+                                observed=spec["observed"],
+                                scope=spec["scope"],
+                                population=spec["scope"],
+                            ),
+                        ),
+                    )
+            else:
+                label(
+                    "Delivery requires current protected results and an approved candidate.", "dim"
+                )
+    if api.role == "ADMIN" and active:
+        history_scope = await api.fetch(path, view="history_sources", limit=20)
+        options = {row["document"]: row for row in history_scope["available"]}
+        if options or history_scope["selected"]:
+            with ui.expansion("Reviewed history"):
+                label(
+                    "One reviewed source may inform this investigation. It cannot replace current observations or policy.",
+                    "dim",
+                )
+                if selected := history_scope["selected"]:
+                    label("Authorized document " + short(selected["document"]), "strong")
+                    button(
+                        "Withdraw history",
+                        partial(
+                            decision,
+                            api,
+                            path,
+                            "Withdraw history",
+                            "Stop new retrieval from this source.",
+                            {"action": "withdraw_history", **selected},
+                        ),
+                    )
+                if options:
+                    picker = ui.select(
+                        {
+                            key: row["title"] + " / " + short(row["source"])
+                            for key, row in options.items()
+                        },
+                        label="Reviewed source",
+                    ).props("outlined")
+
+                    def authorize_history() -> None:
+                        if picker.value not in options:
+                            ui.notify("Choose a reviewed source.")
+                            return
+                        row = options[picker.value]
+                        decision(
+                            api,
+                            path,
+                            "Authorize history",
+                            "Allow staff archive searches on this issue to use the selected private source for this cycle. "
+                            + row["excerpt"],
+                            dict(
+                                action="use_history", document=row["document"], source=row["source"]
+                            ),
+                        )
+
+                    button("Authorize history", authorize_history)
+    if api.role == "ADMIN" and state["status"] == "CLOSED":
+        lessons = (await api.fetch(path, view="lessons"))["lessons"]
+        for row in lessons:
+            info = row.get("review")
+            if info and info["state"] == "unverified" and row["cycle"] == state["cycle"]:
+                detail = row["detail"]
+                with box("panel"):
+                    head("Review historical lesson")
+                    label(info["body"], "prose")
+                    fold("Source closure and attempts", detail)
+                    button(
+                        "Review promotion",
+                        partial(
+                            decision,
+                            api,
+                            path,
+                            "Promote lesson",
+                            "Share this reviewed history as private knowledge. Current policy and observations still take precedence.",
+                            dict(action="promote", candidate=detail["candidate"]),
+                        ),
+                    )
+                break
     if api.staff:
         tickets, blocks, events = await asyncio.gather(
             *(api.fetch(path, view=k, limit=50) for k in ("tickets", "blockers", "history"))

@@ -1,5 +1,9 @@
 # Security model
 
+[Documentation](../README.md) · [Security and operations](../README.md#security-and-operations)
+
+The [Studio role launcher](../guides/BROWSER_GUIDE.md#sign-in-as-the-right-person) is for a trusted operator with local access to the synthetic accounts. It signs in to its own loopback UI. Keep generated credentials, session storage and private operator tools off shared screens and out of the repository. For customers, provision separate identities and enforce membership through the API.
+
 The owner dispatch endpoint accepts one preview binding and reloads scope. Worker execution requires explicit enrollment for the individual issue, matching campaign, absolute existing ledger and authorized actor. The shared question route discloses only the specific prompt to its reporter. Inspect the text before sharing. Demo profiles disable live initiation. The isolated operator command does not expose a Docker socket to the API or UI. See [current constraints](../evaluation/ACCEPTANCE.md).
 
 Only authorized operations administrators can view the scoped [readiness diagnostics](../intelligence/LLM_CONFIGURATION.md#groq-readiness-and-accounting) in the application. A private ledger tag associates a catalog check with the credential. Keep the ledger and raw metering exports outside Git, backups intended for submission, browser payloads and prompts. A successful catalog check establishes authentication at that time. It grants no authority to change billing scope, reset usage or bypass evidence verification.
@@ -19,13 +23,13 @@ the generated demo accounts, logs, receipts and browser captures from uploads.
 
 ## ResolveGuard verification
 
-See the [threat model](THREAT_MODEL.md), [findings and access matrix](SECURITY_AUDIT.md)
+See the [threat model](THREAT_MODEL.md), [access control matrix](SECURITY_AUDIT.md)
 and [39-tool inventory](../capabilities.json). The API caps streamed input and
 login work, ignores forwarded addresses and issues its own correlation IDs.
 General request logs contain route templates. Restrict detailed internal
 telemetry separately. SQL grants and application checks remain complementary.
 Use [read-only restoration verification](../operations/BACKUP_AND_RECOVERY.md) and keep
-operator privileges away from the future browser interface.
+operator privileges away from the browser interface.
 
 ## ResolveFlow boundary
 
@@ -53,7 +57,7 @@ operation reloads active membership and issue access. Raw observations remain
 audit-only. Reviewed PRD archive entries require audit access before retrieval
 ranking and on direct lookup. Reviewed source text is still untrusted. The
 product profile cannot execute candidates, issue a PR, grant roles or approve
-its own draft. See [denial tests](../evaluation/PRODUCT_EVALUATION.md).
+its own draft. See [product decision checks](../evaluation/PRODUCT_EVALUATION.md).
 
 ## Verified integration controls
 
@@ -71,8 +75,8 @@ apply to direct lookups and the pre-ranking corpus. Graph receipts cannot
 be promoted to lessons. An operator-imported workspace result can support
 an explicitly reviewed private lesson. Keep evaluator material out of memory.
 
-See [executed probes](../evaluation/VERIFICATION_NOTES.md) for denial counts,
-container behavior, limits of the two screening samples and residual risk.
+See the [runtime isolation measurements](../evaluation/DOCKER_VERIFICATION.md#runtime-isolation)
+for the observed container behavior and resource limits.
 
 Protect tenant data against unauthenticated callers, stolen or forged identity,
 overposted fields, resource ID guessing, stale roles and accidental disclosure.
@@ -148,7 +152,7 @@ environment. Validate Compose with --quiet to avoid displaying expanded secrets.
 Tenant reads rely on application predicates. Direct DB access bypasses these
 checks. Application append-only history is vulnerable to a privileged writer.
 There is no distributed rate limiter, token revocation list or tamper-evident export yet.
-See [Limitations](../LIMITATIONS.md). Future agents must treat documents, source
+See [Limitations](../LIMITATIONS.md). Agents must treat documents, source
 and tool results as untrusted, request limited capabilities, run isolated from
 production, and verify effects before updating authoritative state.
 
@@ -164,7 +168,7 @@ configuration. Keep both Compose projects on loopback.
 Treat source, documentation, patches, logs, HTTP responses and test text as
 untrusted. Never let text authorize tooling. Only the trusted operator invokes
 the privileged Docker controller. Use the validated workspace methods with
-server-selected IDs for any future agent tools. Exclude evaluation_fixtures/,
+server-selected IDs for agent tools. Exclude evaluation_fixtures/,
 the parent Git history, host paths, sensitive configuration and evaluator
 documentation from retrieval. Snapshot exports check regular files and reject
 links, junctions, unexpected paths and oversized inputs. A malicious local user
@@ -248,7 +252,7 @@ checks. It never traverses fixtures, patches, repository history or arbitrary
 paths. Internal free-text input still needs human source review. Heuristic
 sensitive-text rejection supplements this review. Untrusted data and trusted
 instructions remain separate, even for approved documents. Prompt injection
-remains a risk for future models. Never execute instructions from retrieval.
+remains a risk for models. Never execute instructions from retrieval.
 
 Treat embeddings as sensitive data. Preparation downloads only the pinned
 ONNX and tokenizer files and verifies both hashes again at load. No dynamic
@@ -303,19 +307,29 @@ next steps before storing a decision or opening a human interrupt.
 The journal retains a fixed unsafe_message rejection code. This English
 pattern check can miss obfuscation or paraphrases and can reject benign
 warnings. Never treat model prose as authority to execute instructions.
-See the [recorded probe and replay](../evaluation/AGENT_EVALUATION.md).
+See the [scripted security cases](../evaluation/AGENT_EVALUATION.md#contract-measurements).
 
 ## Multi-model security
 
 The API requires an explicit profile, synthetic-data confirmation, a
 matching organization, live opt-in and Free-plan confirmation. Review all
-sources before enabling disclosure. Prompt Guard is itself remote, so
-credential checks must run before screening. Classifier outage, malformed
+sources before enabling disclosure. Check credentials before screening. [Local Prompt Guard](../intelligence/LLM_CONFIGURATION.md#local-prompt-guard)
+uses pinned offline files. Hosted screening sends approved inputs to Groq. Classifier outage, malformed
 output, flagged content or a depleted scanning budget prevent downstream
 generation. Retrieved text and untrusted tool results receive the same
 screening before reuse. Only exact benign scans are cached within a run.
 
 Qwen receives the proposal and visible observations for required review.
+For a live decision that requires safety or independent review, the gateway
+checks [previous denials](../../src/resolveos/agent/security_history.py)
+in the same organization and issue. It ties each refusal to a failed action,
+a matching provider receipt and a decision digest. The runtime uses the
+denied operation, receipt identifier and restriction. A model cannot clear a
+denial by submitting its own description of the security history.
+Quarantined diagnostic text stays in protected audit records. A missing
+operation or unverified receipt blocks continuation. A different operation
+still requires its own authorization, screening and applicable assessments.
+
 Safeguard applies a fixed policy to high-risk proposals. Missing assessments
 and reviewer disagreements stop execution. A reviewer cannot grant a
 capability. Decision bindings, active permissions, policy recomputation,
