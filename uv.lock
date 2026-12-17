@@ -1491,12 +1491,14 @@ browser = [
     { name = "playwright" },
 ]
 dev = [
+    { name = "huggingface-hub" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },
 ]
 local-guard = [
+    { name = "huggingface-hub" },
     { name = "safetensors" },
     { name = "torch", version = "2.10.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'darwin'" },
     { name = "torch", version = "2.10.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
@@ -1533,12 +1535,14 @@ requires-dist = [
 [package.metadata.requires-dev]
 browser = [{ name = "playwright", specifier = ">=1.56,<2" }]
 dev = [
+    { name = "huggingface-hub", specifier = ">=0.34,<1" },
     { name = "mypy", specifier = ">=1.19,<2" },
     { name = "pytest", specifier = ">=9,<10" },
     { name = "pytest-asyncio", specifier = ">=1.3,<2" },
     { name = "ruff", specifier = ">=0.14,<1" },
 ]
 local-guard = [
+    { name = "huggingface-hub", specifier = ">=0.34,<1" },
     { name = "safetensors", specifier = ">=0.5" },
     { name = "torch", marker = "sys_platform != 'darwin'", specifier = "==2.10.0", index = "https://download.pytorch.org/whl/cpu" },
     { name = "torch", marker = "sys_platform == 'darwin'", specifier = "==2.10.0" },

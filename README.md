@@ -35,34 +35,34 @@
 
 **1:05** · Two supplied fixes go through the same Docker checks. The first misses pending and refunded payments. The second passes all eight checks. A separate productivity request shows how an approved requirement becomes engineering tickets.
 
-<video controls playsinline preload="none" width="1088" poster="docs/assets/screenshots/overview.png" src="docs/assets/demo/ResolveOS-demo.mp4">
+<a href="docs/assets/demo/ResolveOS-demo.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/screenshots/overview.png">
     <img src="docs/assets/demo/ResolveOS-demo.webp" width="1088" alt="ResolveOS compares two repair attempts, then follows a requirement through review to dependent tickets">
   </picture>
-</video>
+</a>
 
 ### Intake and assignment
 
 **0:55** · A customer reports two different collection totals. An administrator assigns the issue and records why. The engineer opens the same conversation with the original figures intact.
 
-<video controls playsinline preload="none" width="1088" poster="docs/assets/screenshots/report.png" src="docs/assets/demo/ResolveOS-intake.mp4">
+<a href="docs/assets/demo/ResolveOS-intake.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/screenshots/report.png">
     <img src="docs/assets/demo/ResolveOS-intake.webp" width="1088" alt="A requester enters the report, an administrator assigns it and the engineer reads the saved conversation">
   </picture>
-</video>
+</a>
 
 ### Evidence, decisions and follow-up
 
-ResolveOS asks for the missing reporting period, explains a calling restriction and flags conflicting access requirements. Follow the evidence back to its source, see why a passing check still needs requester confirmation, then follow a reminder to the blocked ticket and inspect the worker queue.
+**3:39** · ResolveOS asks for the missing reporting period, explains a calling restriction and flags conflicting access requirements. Follow the evidence back to its source, see why a passing check still needs requester confirmation, then follow a reminder to the blocked ticket and inspect the worker queue.
 
-<video controls playsinline preload="none" width="1088" poster="docs/assets/screenshots/advanced.png" src="docs/assets/demo/ResolveOS-advanced.mp4">
+<a href="docs/assets/demo/ResolveOS-advanced.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/screenshots/advanced.png">
     <img src="docs/assets/demo/ResolveOS-advanced.webp" width="1088" alt="A clarification, calling policy decision, stakeholder disagreement, handbook search, delivery check and background job queue in ResolveOS">
   </picture>
-</video>
+</a>
 
 All three recordings use synthetic accounts with model replies paused. The decisions shown were recorded earlier. The third recording saves a new answer and processes two local jobs in an isolated copy.
 
