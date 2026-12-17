@@ -396,6 +396,12 @@ def test_source_binding_rejects_changed_page_version_or_screening():
         finished=datetime.now(UTC),
         usage={"checks": checks},
     )
+    with pytest.raises(Failure, match="safety_required"):
+        validate_source(row, files, 1)
+    checks["safety_allow"] = False
+    with pytest.raises(Failure, match="safety_required"):
+        validate_source(row, files, 1)
+    checks["safety_allow"] = True
     assert validate_source(row, files, 1)[:2] == (str(row.run_id), str(row.id))
     with pytest.raises(Failure, match="stale_handoff"):
         validate_source(row, files, 2)

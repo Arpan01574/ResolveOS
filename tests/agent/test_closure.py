@@ -139,7 +139,11 @@ def test_preflight_reports_all_daily_deficits_without_spending(tmp_path, monkeyp
     with ledger.transaction() as db:
         db.execute("INSERT INTO prior VALUES ('old',?,?,?,?)", (ROUTINE, now - 1, 1, 9000))
         db.execute("INSERT INTO prior VALUES ('active',?,?,?,?)", (ROUTINE, now + 10, 1, 139000))
-        db.execute("INSERT INTO prior VALUES ('requests',?,?,?,?)", (PRIMARY, now + 50.2, 997, 1))
+        daily_requests = ledger.options.quota(PRIMARY)[1]
+        db.execute(
+            "INSERT INTO prior VALUES ('requests',?,?,?,?)",
+            (PRIMARY, now + 50.2, daily_requests - 3, 1),
+        )
         db.execute(
             "INSERT INTO calls (id,model,created,tokens) VALUES ('charge',?,?,?)",
             (ROUTINE, now - 86400 + 30, 5000),

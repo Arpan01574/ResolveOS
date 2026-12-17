@@ -274,17 +274,27 @@ async def test_scoped_review_prefers_object_without_trusting_it(tmp_path, monkey
     assert len(session.events) == 1 and not session.checks.get("verified_by")
 
 
-async def test_recovery_selection_rejects_out_of_phase_classification(tmp_path, monkeypatch):
-    from resolveos.agent.orchestration import MultiModel
-    from tests.agent.test_orchestration import decision, request
+def recovery_lookup_request():
+    from resolveos.agent.tools import Search
+    from tests.agent.test_orchestration import request
 
-    org = uuid4()
-    provider = MultiModel(config(tmp_path, org, retries=0), org)
     req = request("We are seeing incorrect results", source=str(uuid4()))
     data = json.loads(req.inputs)
+    # The issue read was revalidated. Offer a distinct read for the missing definition.
+    data["tools"].append({"name": "archive", "parameters": "Search"})
+    data["schemas"]["Search"] = Search.model_json_schema()
     u = data["untrusted"]
     u["rechecked"] = [u["recent"][0]["id"]]
     u["human"] = [dict(status="ANSWER", response="Daily", question="Period?")]
+    return req.model_copy(update={"inputs": json.dumps(data)})
+
+
+async def test_recovery_selection_rejects_out_of_phase_classification(tmp_path, monkeypatch):
+    from resolveos.agent.orchestration import MultiModel
+    from tests.agent.test_orchestration import decision
+
+    org = uuid4()
+    provider = MultiModel(config(tmp_path, org, retries=0), org)
     seen = []
 
     async def exchange(key, body, seconds):
@@ -304,26 +314,23 @@ async def test_recovery_selection_rejects_out_of_phase_classification(tmp_path, 
         return ok(body["model"], json.dumps(bad))
 
     monkeypatch.setattr(groq, "exchange", exchange)
-    result = await provider.generate(req.model_copy(update={"inputs": json.dumps(data)}))
+    result = await provider.generate(recovery_lookup_request())
     assert set(seen) == {"CALL_TOOL", "ASK_USER", "ESCALATE"}
     assert result.error == "invalid_decision" and result.text is None
 
 
 async def test_recovery_lookup_can_gather_evidence_without_classifying(tmp_path, monkeypatch):
     from resolveos.agent.orchestration import MultiModel
-    from tests.agent.test_orchestration import call, request
+    from tests.agent.test_orchestration import call
 
     org = uuid4()
     provider = MultiModel(config(tmp_path, org, retries=0), org)
-    req = request("We are seeing incorrect results", source=str(uuid4()))
-    data = json.loads(req.inputs)
-    u = data["untrusted"]
-    u["rechecked"] = [u["recent"][0]["id"]]
-    u["human"] = [dict(status="ANSWER", response="Daily", question="Period?")]
-    models = stub(monkeypatch, lambda model, _: "0.01" if model == GUARD else call("issue"))
-    result = await provider.generate(req.model_copy(update={"inputs": json.dumps(data)}))
+    lookup = call("archive", query="Daily reporting definition", policy=True, mode="auto")
+    models = stub(monkeypatch, lambda model, _: "0.01" if model == GUARD else lookup)
+    result = await provider.generate(recovery_lookup_request())
     assert result.error is None and result.text
     assert json.loads(result.text)["action"]["kind"] == "CALL_TOOL"
+    assert json.loads(result.text)["action"]["tool"] == "archive"
     assert [m for m in models if m != GUARD] == [ROUTINE]
 
 

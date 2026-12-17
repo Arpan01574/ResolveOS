@@ -1,3 +1,5 @@
+"""Validate sandbox outcome data without a PostgreSQL-backed flow."""
+
 from datetime import date
 from uuid import uuid4
 
